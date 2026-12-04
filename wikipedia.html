@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wikipedia — Vector 2022 Reader</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            wiki: {
+              bg: '#ffffff',
+              surface: '#f8f9fa',
+              surfaceHover: '#eaecf0',
+              border: '#a2a9b1',
+              borderSubtle: '#eaecf0',
+              text: '#202122',
+              muted: '#54595d',
+              link: '#3366cc',
+              linkHover: '#447ff5',
+              linkVisited: '#6b4fbb',
+              accentBg: '#eaf3ff'
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'Inter', 'Helvetica', 'Arial', 'sans-serif'],
+            serif: ['"Linux Libertine"', 'Georgia', 'Times', '"Times New Roman"', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Helvetica, Arial, sans-serif;
+      color: #202122;
+      background-color: #ffffff;
+      overflow-x: hidden;
+    }
+
+    .wiki-article-title {
+      font-family: "Linux Libertine", Georgia, Times, "Times New Roman", serif;
+      border-bottom: 1px solid #a2a9b1;
+    }
+
+    .wiki-api-content {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Helvetica, Arial, sans-serif;
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: #202122;
+    }
+
+    .wiki-api-content h1,
+    .wiki-api-content h2,
+    .wiki-api-content h3,
+    .wiki-api-content h4 {
+      font-family: "Linux Libertine", Georgia, Times, "Times New Roman", serif;
+      font-weight: 400;
+      margin-top: 1.35em;
+      margin-bottom: 0.55em;
+      line-height: 1.3;
+      color: #202122;
+    }
+
+    .wiki-api-content h2 {
+      font-size: 1.5rem;
+      border-bottom: 1px solid #a2a9b1;
+      padding-bottom: 0.2rem;
+    }
+
+    .wiki-api-content h3 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+    }
+
+    .wiki-api-content p {
+      margin-bottom: 0.9rem;
+    }
+
+    .wiki-api-content a {
+      color: #3366cc;
+      text-decoration: none;
+    }
+
+    .wiki-api-content a:hover {
+      text-decoration: underline;
+      color: #447ff5;
+    }
+
+    .wiki-api-content ul,
+    .wiki-api-content ol {
+      margin-left: 1.5rem;
+      margin-bottom: 1rem;
+      list-style-type: disc;
+    }
+
+    .wiki-api-content ol {
+      list-style-type: decimal;
+    }
+
+    .wiki-api-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    .wiki-api-content table.infobox,
+    .wiki-api-content .infobox {
+      float: right;
+      clear: right;
+      margin: 0 0 1rem 1.25rem;
+      border: 1px solid #a2a9b1;
+      background-color: #f8f9fa;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      max-width: 320px;
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    @media (max-width: 768px) {
+      .wiki-api-content table.infobox,
+      .wiki-api-content .infobox {
+        float: none;
+        margin: 0 0 1rem 0;
+        max-width: 100%;
+      }
+    }
+
+    .wiki-api-content table.infobox th,
+    .wiki-api-content table.infobox td {
+      padding: 0.35rem 0.55rem;
+      border-top: 1px solid #eaecf0;
+      vertical-align: top;
+    }
+
+    .wiki-api-content .mw-editsection,
+    .wiki-api-content .reference,
+    .wiki-api-content .noprint {
+      display: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f8f9fa;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c8ccd1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #a2a9b1;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-wiki-bg text-wiki-text">
+
+  <header class="sticky top-0 z-30 w-full bg-wiki-bg border-b border-wiki-borderSubtle shadow-2xs">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2 sm:gap-4">
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button
+          id="sidebarToggleBtn"
+          type="button"
+          aria-label="Toggle navigation sidebar"
+          title="Toggle navigation menu"
+          class="p-2 rounded-lg text-wiki-text hover:bg-wiki-surfaceHover active:bg-wiki-accentBg transition cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <button
+          id="brandHomeBtn"
+          type="button"
+          class="flex items-center gap-2.5 text-left rounded-lg py-1 px-1.5 hover:bg-wiki-surface transition cursor-pointer"
+        >
+          <div class="w-9 h-9 rounded-full bg-wiki-surface border border-wiki-borderSubtle flex items-center justify-center shrink-0">
+            <svg class="w-7 h-7 text-wiki-text" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <circle cx="18" cy="18" r="14" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.5 1.5" />
+              <ellipse cx="18" cy="18" rx="7.5" ry="14" stroke="currentColor" stroke-width="1.1" opacity="0.7" />
+              <line x1="4" y1="18" x2="32" y2="18" stroke="currentColor" stroke-width="1.1" opacity="0.7" />
+              <path d="M7 11.5C10.2 13.5 14 14.5 18 14.5C22 14.5 25.8 13.5 29 11.5" stroke="currentColor" stroke-width="1.1" opacity="0.6" />
+              <path d="M7 24.5C10.2 22.5 14 21.5 18 21.5C22 21.5 25.8 22.5 29 24.5" stroke="currentColor" stroke-width="1.1" opacity="0.6" />
+              <text x="18" y="21.5" text-anchor="middle" fill="#202122" font-size="11" font-family="Georgia, serif" font-weight="bold">W</text>
+            </svg>
+          </div>
+
+          <div class="leading-tight">
+            <div class="flex items-baseline gap-1">
+              <span class="font-serif text-lg sm:text-xl font-semibold tracking-tight text-wiki-text">WIKIPEDIA</span>
+              <span class="hidden md:inline-block text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-wiki-surface text-wiki-muted border border-wiki-borderSubtle">Vector 2022</span>
+            </div>
+            <p class="text-[11px] text-wiki-muted hidden sm:block">The Free Encyclopedia</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="relative flex-1 max-w-xl">
+        <form id="searchForm" class="flex items-center w-full" autocomplete="off">
+          <div class="relative flex-1">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-wiki-muted">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+              </svg>
+            </span>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Search Wikipedia..."
+              aria-label="Search Wikipedia"
+              class="w-full pl-9 pr-8 py-1.5 text-sm bg-wiki-bg border border-wiki-border rounded-l-lg focus:outline-none focus:border-wiki-link focus:ring-2 focus:ring-wiki-accentBg transition"
+            />
+            <button
+              id="clearSearchBtn"
+              type="button"
+              aria-label="Clear search"
+              class="hidden absolute inset-y-0 right-2 flex items-center text-wiki-muted hover:text-wiki-text px-1 cursor-pointer"
+            >
+              &times;
+            </button>
+          </div>
+          <button
+            type="submit"
+            class="px-3 sm:px-4 py-1.5 text-sm font-medium bg-wiki-surface hover:bg-wiki-surfaceHover active:bg-wiki-accentBg text-wiki-text border border-l-0 border-wiki-border rounded-r-lg transition cursor-pointer shrink-0"
+          >
+            Search
+          </button>
+        </form>
+
+        <div
+          id="autocompleteDropdown"
+          class="hidden absolute left-0 right-0 mt-1 bg-wiki-bg border border-wiki-border rounded-lg shadow-lg max-h-96 overflow-y-auto z-50"
+        ></div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button
+          id="randomTopBtn"
+          type="button"
+          title="Load a random Wikipedia article"
+          class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-wiki-border bg-wiki-surface hover:bg-wiki-surfaceHover active:bg-wiki-accentBg text-wiki-text transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 text-wiki-link" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden lg:inline">Random Article</span>
+        </button>
+
+        <a
+          id="openNewTabLink"
+          href="https://en.wikipedia.org/wiki/Moon"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open current article on Wikipedia in a new tab"
+          class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-wiki-link text-wiki-link hover:bg-wiki-accentBg transition"
+        >
+          <span class="hidden sm:inline">Open in New Tab</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex-1 flex max-w-[1600px] w-full mx-auto relative">
+
+    <div
+      id="sidebarBackdrop"
+      class="hidden fixed inset-0 bg-black/30 z-30 lg:hidden"
+    ></div>
+
+    <aside
+      id="leftSidebar"
+      class="fixed lg:static inset-y-0 left-0 top-14 z-40 lg:z-10 w-64 shrink-0 bg-wiki-surface border-r border-wiki-borderSubtle flex flex-col justify-between overflow-y-auto transition-transform duration-200 -translate-x-full lg:translate-x-0"
+    >
+      <div class="p-4 space-y-6">
+
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-wiki-muted pb-1.5 mb-2 border-b border-wiki-borderSubtle">
+            Navigation
+          </h2>
+          <ul class="space-y-1 text-sm">
+            <li>
+              <button
+                type="button"
+                data-nav-title="Main Page"
+                class="wiki-nav-link w-full text-left px-2.5 py-1.5 rounded-lg text-wiki-link hover:bg-wiki-surfaceHover hover:underline transition cursor-pointer"
+              >
+                Main page
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                data-nav-title="Wikipedia:Contents"
+                class="wiki-nav-link w-full text-left px-2.5 py-1.5 rounded-lg text-wiki-link hover:bg-wiki-surfaceHover hover:underline transition cursor-pointer"
+              >
+                Contents
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                data-nav-title="Portal:Current events"
+                class="wiki-nav-link w-full text-left px-2.5 py-1.5 rounded-lg text-wiki-link hover:bg-wiki-surfaceHover hover:underline transition cursor-pointer"
+              >
+                Current events
+              </button>
+            </li>
+            <li>
+              <button
+                id="sidebarRandomBtn"
+                type="button"
+                class="w-full text-left px-2.5 py-1.5 rounded-lg text-wiki-link hover:bg-wiki-surfaceHover hover:underline transition cursor-pointer"
+              >
+                Random article
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                data-nav-title="Wikipedia:About"
+                class="wiki-nav-link w-full text-left px-2.5 py-1.5 rounded-lg text-wiki-link hover:bg-wiki-surfaceHover hover:underline transition cursor-pointer"
+              >
+                About Wikipedia
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-wiki-borderSubtle">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-wiki-muted">
+              Bookmarks
+            </h2>
+            <span id="bookmarkCount" class="text-[11px] px-1.5 py-0.5 rounded-full bg-wiki-bg border border-wiki-borderSubtle text-wiki-muted">0</span>
+          </div>
+          <ul id="bookmarksList" class="space-y-1 text-sm">
+            <li class="text-xs text-wiki-muted italic px-2 py-1">No bookmarked articles yet.</li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between pb-1.5 mb-2 border-b border-wiki-borderSubtle">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-wiki-muted">
+              Session History
+            </h2>
+            <button
+              id="clearHistoryBtn"
+              type="button"
+              class="text-[11px] text-wiki-link hover:underline cursor-pointer"
+            >
+              Clear
+            </button>
+          </div>
+          <ul id="historyList" class="space-y-1 text-sm">
+            <li class="text-xs text-wiki-muted italic px-2 py-1">Visited articles appear here.</li>
+          </ul>
+        </div>
+
+      </div>
+
+      <div class="p-4 border-t border-wiki-borderSubtle text-[11px] text-wiki-muted space-y-1">
+        <p>Content sourced from <span class="font-medium text-wiki-text">en.wikipedia.org</span></p>
+        <p>CC BY-SA 4.0 license terms apply to Wikipedia articles.</p>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 flex flex-col bg-wiki-bg">
+
+      <div class="px-4 sm:px-6 py-2.5 bg-wiki-surface border-b border-wiki-borderSubtle flex flex-wrap items-center justify-between gap-2">
+
+        <div class="flex items-center gap-1.5">
+          <button
+            id="backBtn"
+            type="button"
+            disabled
+            title="Previous article in session"
+            class="p-1.5 rounded-lg border border-wiki-border bg-wiki-bg text-wiki-text hover:bg-wiki-surfaceHover disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <button
+            id="forwardBtn"
+            type="button"
+            disabled
+            title="Next article in session"
+            class="p-1.5 rounded-lg border border-wiki-border bg-wiki-bg text-wiki-text hover:bg-wiki-surfaceHover disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+
+          <button
+            id="reloadBtn"
+            type="button"
+            title="Reload current article"
+            class="p-1.5 rounded-lg border border-wiki-border bg-wiki-bg text-wiki-text hover:bg-wiki-surfaceHover transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+
+          <button
+            id="bookmarkBtn"
+            type="button"
+            title="Bookmark this article"
+            class="ml-1 flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-wiki-border bg-wiki-bg hover:bg-wiki-surfaceHover text-wiki-text transition cursor-pointer"
+          >
+            <svg id="bookmarkIcon" class="w-3.5 h-3.5 text-wiki-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+            </svg>
+            <span id="bookmarkLabel">Bookmark</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-wiki-muted hidden sm:inline">Renderer:</span>
+          <div class="inline-flex rounded-lg border border-wiki-border bg-wiki-bg p-0.5 text-xs">
+            <button
+              id="modeIframeBtn"
+              type="button"
+              class="px-2.5 py-1 rounded-md font-medium bg-wiki-link text-white transition cursor-pointer"
+            >
+              Live Iframe
+            </button>
+            <button
+              id="modeApiBtn"
+              type="button"
+              class="px-2.5 py-1 rounded-md font-medium text-wiki-text hover:bg-wiki-surfaceHover transition cursor-pointer"
+            >
+              API Article View
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-4 sm:px-8 pt-5 pb-3 border-b border-wiki-borderSubtle">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 id="articleHeading" class="wiki-article-title text-2xl sm:text-3xl font-normal text-wiki-text pb-1 flex-1">
+            Moon
+          </h1>
+          <span id="articleStatusBadge" class="text-xs px-2 py-0.5 rounded-full bg-wiki-surface border border-wiki-borderSubtle text-wiki-muted">
+            From Wikipedia, the free encyclopedia
+          </span>
+        </div>
+        <p id="articleDescription" class="text-xs sm:text-sm text-wiki-muted mt-1.5">
+          Earth's only natural satellite
+        </p>
+
+        <div
+          id="statusBanner"
+          class="hidden mt-3 px-3.5 py-2.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2"
+        >
+          <span id="statusBannerText"></span>
+          <button
+            id="switchToApiBannerBtn"
+            type="button"
+            class="px-2.5 py-1 rounded-md bg-amber-900 text-white text-xs font-medium hover:bg-amber-800 transition cursor-pointer"
+          >
+            Load in API Article View
+          </button>
+        </div>
+      </div>
+
+      <div class="relative flex-1 min-h-[70vh] flex flex-col">
+
+        <div
+          id="loadingOverlay"
+          class="hidden absolute inset-0 bg-wiki-bg/85 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-3 p-6"
+        >
+          <div class="w-8 h-8 border-3 border-wiki-borderSubtle border-t-wiki-link rounded-full animate-spin"></div>
+          <p id="loadingText" class="text-sm text-wiki-muted">Loading article from Wikipedia...</p>
+        </div>
+
+        <div id="iframeContainer" class="flex-1 w-full h-full flex flex-col">
+          <iframe
+            id="wikiIframe"
+            src="https://en.wikipedia.org/wiki/Moon"
+            title="Wikipedia Article Viewer"
+            class="w-full flex-1 min-h-[75vh] border-0 bg-white"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+          ></iframe>
+        </div>
+
+        <div id="apiReaderContainer" class="hidden flex-1 w-full bg-wiki-bg px-4 sm:px-8 py-6 overflow-y-auto">
+          <article id="apiArticleBody" class="wiki-api-content max-w-4xl"></article>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <div
+    id="toastMessage"
+    class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-wiki-text text-white text-xs sm:text-sm shadow-lg transition"
+  ></div>
+
+  <script>
+    (function () {
+      const WIKI_BASE = 'https://en.wikipedia.org';
+      const ACTION_API = `${WIKI_BASE}/w/api.php`;
+      const REST_API = `${WIKI_BASE}/api/rest_v1`;
+
+      const state = {
+        currentTitle: 'Moon',
+        mode: 'iframe',
+        history: ['Moon'],
+        historyIndex: 0,
+        bookmarks: [],
+        searchDebounceTimer: null,
+        iframeWatchdogTimer: null
+      };
+
+      const els = {
+        sidebar: document.getElementById('leftSidebar'),
+        sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+        sidebarToggleBtn: document.getElementById('sidebarToggleBtn'),
+        brandHomeBtn: document.getElementById('brandHomeBtn'),
+        searchForm: document.getElementById('searchForm'),
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        autocompleteDropdown: document.getElementById('autocompleteDropdown'),
+        randomTopBtn: document.getElementById('randomTopBtn'),
+        sidebarRandomBtn: document.getElementById('sidebarRandomBtn'),
+        openNewTabLink: document.getElementById('openNewTabLink'),
+        backBtn: document.getElementById('backBtn'),
+        forwardBtn: document.getElementById('forwardBtn'),
+        reloadBtn: document.getElementById('reloadBtn'),
+        bookmarkBtn: document.getElementById('bookmarkBtn'),
+        bookmarkIcon: document.getElementById('bookmarkIcon'),
+        bookmarkLabel: document.getElementById('bookmarkLabel'),
+        bookmarksList: document.getElementById('bookmarksList'),
+        bookmarkCount: document.getElementById('bookmarkCount'),
+        historyList: document.getElementById('historyList'),
+        clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+        modeIframeBtn: document.getElementById('modeIframeBtn'),
+        modeApiBtn: document.getElementById('modeApiBtn'),
+        articleHeading: document.getElementById('articleHeading'),
+        articleDescription: document.getElementById('articleDescription'),
+        articleStatusBadge: document.getElementById('articleStatusBadge'),
+        statusBanner: document.getElementById('statusBanner'),
+        statusBannerText: document.getElementById('statusBannerText'),
+        switchToApiBannerBtn: document.getElementById('switchToApiBannerBtn'),
+        loadingOverlay: document.getElementById('loadingOverlay'),
+        loadingText: document.getElementById('loadingText'),
+        iframeContainer: document.getElementById('iframeContainer'),
+        wikiIframe: document.getElementById('wikiIframe'),
+        apiReaderContainer: document.getElementById('apiReaderContainer'),
+        apiArticleBody: document.getElementById('apiArticleBody'),
+        toastMessage: document.getElementById('toastMessage')
+      };
+
+      function showToast(message) {
+        if (!els.toastMessage) return;
+        els.toastMessage.textContent = message;
+        els.toastMessage.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          els.toastMessage.classList.add('hidden');
+        }, 2800);
+      }
+
+      function toSlug(title) {
+        return encodeURIComponent(String(title || '').trim().replace(/\s+/g, '_'));
+      }
+
+      function toDisplayTitle(title) {
+        return decodeURIComponent(String(title || '')).replace(/_/g, ' ').trim() || 'Main Page';
+      }
+
+      function getWikiUrl(title) {
+        return `${WIKI_BASE}/wiki/${toSlug(title)}`;
+      }
+
+      function setLoading(isLoading, label = 'Loading article from Wikipedia...') {
+        els.loadingText.textContent = label;
+        els.loadingOverlay.classList.toggle('hidden', !isLoading);
+      }
+
+      function showBanner(message, showApiSwitch = true) {
+        els.statusBannerText.textContent = message;
+        els.switchToApiBannerBtn.classList.toggle('hidden', !showApiSwitch);
+        els.statusBanner.classList.remove('hidden');
+      }
+
+      function hideBanner() {
+        els.statusBanner.classList.add('hidden');
+      }
+
+      function toggleSidebar(forceOpen = null) {
+        const isCurrentlyOpen = !els.sidebar.classList.contains('-translate-x-full');
+        const shouldOpen = forceOpen !== null ? forceOpen : !isCurrentlyOpen;
+
+        if (shouldOpen) {
+          els.sidebar.classList.remove('-translate-x-full');
+          els.sidebarBackdrop.classList.remove('hidden');
+        } else {
+          els.sidebar.classList.add('-translate-x-full');
+          els.sidebarBackdrop.classList.add('hidden');
+        }
+      }
+
+      function updateControls() {
+        els.backBtn.disabled = state.historyIndex <= 0;
+        els.forwardBtn.disabled = state.historyIndex >= state.history.length - 1;
+        els.openNewTabLink.href = getWikiUrl(state.currentTitle);
+
+        const isBookmarked = state.bookmarks.some(
+          (b) => b.toLowerCase() === state.currentTitle.toLowerCase()
+        );
+        els.bookmarkLabel.textContent = isBookmarked ? 'Bookmarked' : 'Bookmark';
+        if (isBookmarked) {
+          els.bookmarkIcon.setAttribute('fill', 'currentColor');
+          els.bookmarkIcon.classList.remove('text-wiki-muted');
+          els.bookmarkIcon.classList.add('text-wiki-link');
+        } else {
+          els.bookmarkIcon.setAttribute('fill', 'none');
+          els.bookmarkIcon.classList.remove('text-wiki-link');
+          els.bookmarkIcon.classList.add('text-wiki-muted');
+        }
+
+        renderBookmarks();
+        renderHistory();
+      }
+
+      function renderHistory() {
+        if (!state.history.length) {
+          els.historyList.innerHTML = '<li class="text-xs text-wiki-muted italic px-2 py-1">Visited articles appear here.</li>';
+          return;
+        }
+
+        const items = [...state.history]
+          .map((title, idx) => ({ title, idx }))
+          .reverse()
+          .slice(0, 12);
+
+        els.historyList.innerHTML = items
+          .map(({ title, idx }) => {
+            const isCurrent = idx === state.historyIndex;
+            const safeLabel = escapeHtml(title);
+            return `
+              <li>
+                <button
+                  type="button"
+                  data-history-index="${idx}"
+                  class="w-full text-left px-2.5 py-1.5 rounded-lg text-xs truncate transition cursor-pointer ${
+                    isCurrent
+                      ? 'bg-wiki-accentBg text-wiki-text font-semibold border border-wiki-borderSubtle'
+                      : 'text-wiki-link hover:bg-wiki-surfaceHover hover:underline'
+                  }"
+                  title="${safeLabel}"
+                >
+                  ${safeLabel}
+                </button>
+              </li>
+            `;
+          })
+          .join('');
+      }
+
+      function renderBookmarks() {
+        els.bookmarkCount.textContent = String(state.bookmarks.length);
+        if (!state.bookmarks.length) {
+          els.bookmarksList.innerHTML = '<li class="text-xs text-wiki-muted italic px-2 py-1">No bookmarked articles yet.</li>';
+          return;
+        }
+
+        els.bookmarksList.innerHTML = state.bookmarks
+          .map((title) => {
+            const safeLabel = escapeHtml(title);
+            return `
+              <li class="flex items-center justify-between gap-1 group px-2 py-1 rounded-lg hover:bg-wiki-surfaceHover">
+                <button
+                  type="button"
+                  data-bookmark-title="${safeLabel}"
+                  class="flex-1 text-left text-xs text-wiki-link hover:underline truncate cursor-pointer"
+                  title="${safeLabel}"
+                >
+                  ${safeLabel}
+                </button>
+                <button
+                  type="button"
+                  data-remove-bookmark="${safeLabel}"
+                  title="Remove bookmark"
+                  class="text-xs text-wiki-muted hover:text-red-600 px-1 cursor-pointer"
+                >
+                  &times;
+                </button>
+              </li>
+            `;
+          })
+          .join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      async function fetchArticleSummary(title) {
+        try {
+          const url = `${REST_API}/page/summary/${toSlug(title)}`;
+          const res = await fetch(url, { headers: { Accept: 'application/json' } });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data.title) {
+            els.articleHeading.textContent = data.title;
+          }
+          els.articleDescription.textContent =
+            data.description || (data.extract ? data.extract.slice(0, 140) + '...' : 'Wikipedia article');
+        } catch (err) {
+          console.warn('Summary metadata fetch failed:', err);
+        }
+      }
+
+      async function loadApiArticleView(title) {
+        setLoading(true, `Fetching "${title}" via Wikipedia REST API...`);
+        hideBanner();
+
+        try {
+          const slug = toSlug(title);
+          const htmlUrl = `${REST_API}/page/html/${slug}`;
+          const res = await fetch(htmlUrl, {
+            headers: {
+              Accept: 'text/html; charset=utf-8; profile="https://www.mediawiki.org/wiki/Specs/HTML/2.1.0"'
+            }
+          });
+
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status} when loading article HTML`);
+          }
+
+          const rawHtml = await res.text();
+          const parser = new DOMParser();
+          const doc = parser.parseFromString(rawHtml, 'text/html');
+          const body = doc.body;
+
+          body.querySelectorAll('a[href]').forEach((link) => {
+            const href = link.getAttribute('href');
+            if (!href) return;
+            if (href.startsWith('./')) {
+              const targetTitle = decodeURIComponent(href.slice(2).split('#')[0]).replace(/_/g, ' ');
+              link.setAttribute('href', '#');
+              link.dataset.wikiTarget = targetTitle;
+            } else if (href.startsWith('/wiki/')) {
+              const targetTitle = decodeURIComponent(href.slice(6).split('#')[0]).replace(/_/g, ' ');
+              link.setAttribute('href', '#');
+              link.dataset.wikiTarget = targetTitle;
+            } else if (href.startsWith('//')) {
+              link.setAttribute('href', 'https:' + href);
+              link.setAttribute('target', '_blank');
+              link.setAttribute('rel', 'noopener noreferrer');
+            }
+          });
+
+          body.querySelectorAll('img').forEach((img) => {
+            const src = img.getAttribute('src');
+            if (src && src.startsWith('//')) {
+              img.setAttribute('src', 'https:' + src);
+            }
+            img.addEventListener('error', () => {
+              img.style.display = 'none';
+            });
+          });
+
+          els.apiArticleBody.innerHTML = body.innerHTML;
+          els.apiReaderContainer.scrollTop = 0;
+          els.articleStatusBadge.textContent = 'Rendered via Wikipedia REST API';
+        } catch (err) {
+          console.error('API Article View error:', err);
+          els.apiArticleBody.innerHTML = `
+            <div class="p-4 rounded-lg border border-red-200 bg-red-50 text-red-900 space-y-2">
+              <p class="font-semibold">Could not load "${escapeHtml(title)}" in API Article View.</p>
+              <p class="text-xs">Reason: ${escapeHtml(err.message || 'Network or API error')}</p>
+              <a
+                href="${getWikiUrl(title)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-block mt-1 text-xs font-medium text-wiki-link underline"
+              >
+                Open directly on Wikipedia.org &rarr;
+              </a>
+            </div>
+          `;
+          showBanner(`Unable to fetch "${title}" via REST API. You can open it directly on Wikipedia.`, false);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function loadIframeArticleView(title) {
+        clearTimeout(state.iframeWatchdogTimer);
+        hideBanner();
+        setLoading(true, `Loading "${title}" in Wikipedia iframe...`);
+        els.articleStatusBadge.textContent = 'Live Wikipedia Iframe';
+
+        const targetUrl = getWikiUrl(title);
+        let didLoad = false;
+
+        const handleLoad = () => {
+          didLoad = true;
+          clearTimeout(state.iframeWatchdogTimer);
+          setLoading(false);
+        };
+
+        const handleError = () => {
+          clearTimeout(state.iframeWatchdogTimer);
+          setLoading(false);
+          showBanner(
+            `The iframe encountered an issue loading "${title}". Switch to API Article View for reliable reading.`,
+            true
+          );
+        };
+
+        els.wikiIframe.onload = handleLoad;
+        els.wikiIframe.onerror = handleError;
+        els.wikiIframe.src = targetUrl;
+
+        state.iframeWatchdogTimer = setTimeout(() => {
+          setLoading(false);
+          if (!didLoad) {
+            showBanner(
+              `If the embedded Wikipedia page appears blank or blocked by browser/site frame policies, use the API Article View.`,
+              true
+            );
+          }
+        }, 4500);
+      }
+
+      function setRenderMode(newMode, forceReload = false) {
+        state.mode = newMode;
+
+        if (newMode === 'iframe') {
+          els.modeIframeBtn.className = 'px-2.5 py-1 rounded-md font-medium bg-wiki-link text-white transition cursor-pointer';
+          els.modeApiBtn.className = 'px-2.5 py-1 rounded-md font-medium text-wiki-text hover:bg-wiki-surfaceHover transition cursor-pointer';
+          els.iframeContainer.classList.remove('hidden');
+          els.apiReaderContainer.classList.add('hidden');
+          if (forceReload) {
+            loadIframeArticleView(state.currentTitle);
+          }
+        } else {
+          els.modeApiBtn.className = 'px-2.5 py-1 rounded-md font-medium bg-wiki-link text-white transition cursor-pointer';
+          els.modeIframeBtn.className = 'px-2.5 py-1 rounded-md font-medium text-wiki-text hover:bg-wiki-surfaceHover transition cursor-pointer';
+          els.apiReaderContainer.classList.remove('hidden');
+          els.iframeContainer.classList.add('hidden');
+          clearTimeout(state.iframeWatchdogTimer);
+          loadApiArticleView(state.currentTitle);
+        }
+      }
+
+      function navigateToArticle(rawTitle, { pushHistory = true, keepDropdown = false } = {}) {
+        const title = toDisplayTitle(rawTitle);
+        if (!title) return;
+
+        state.currentTitle = title;
+        els.articleHeading.textContent = title;
+        els.articleDescription.textContent = 'Loading article metadata...';
+
+        if (!keepDropdown) {
+          els.autocompleteDropdown.classList.add('hidden');
+        }
+
+        if (pushHistory) {
+          const currentAtPointer = state.history[state.historyIndex];
+          if (!currentAtPointer || currentAtPointer.toLowerCase() !== title.toLowerCase()) {
+            state.history = state.history.slice(0, state.historyIndex + 1);
+            state.history.push(title);
+            state.historyIndex = state.history.length - 1;
+          }
+        }
+
+        updateControls();
+        fetchArticleSummary(title);
+
+        if (state.mode === 'iframe') {
+          loadIframeArticleView(title);
+        } else {
+          loadApiArticleView(title);
+        }
+
+        if (window.innerWidth < 1024) {
+          toggleSidebar(false);
+        }
+      }
+
+      async function goToRandomArticle() {
+        setLoading(true, 'Picking a random Wikipedia article...');
+        try {
+          const params = new URLSearchParams({
+            action: 'query',
+            list: 'random',
+            rnnamespace: '0',
+            rnlimit: '1',
+            format: 'json',
+            origin: '*'
+          });
+          const res = await fetch(`${ACTION_API}?${params.toString()}`);
+          const data = await res.json();
+          const randomTitle = data?.query?.random?.[0]?.title;
+          if (randomTitle) {
+            navigateToArticle(randomTitle);
+          } else {
+            navigateToArticle('Special:Random');
+          }
+        } catch (err) {
+          console.error('Random article error:', err);
+          setLoading(false);
+          showToast('Could not fetch a random article. Try again.');
+        }
+      }
+
+      async function fetchSearchSuggestions(query) {
+        const trimmed = query.trim();
+        if (!trimmed) {
+          els.autocompleteDropdown.classList.add('hidden');
+          els.autocompleteDropdown.innerHTML = '';
+          return;
+        }
+
+        try {
+          const params = new URLSearchParams({
+            action: 'query',
+            generator: 'prefixsearch',
+            gpssearch: trimmed,
+            gpslimit: '8',
+            prop: 'pageimages|description',
+            piprop: 'thumbnail',
+            pithumbsize: '64',
+            format: 'json',
+            origin: '*'
+          });
+
+          const res = await fetch(`${ACTION_API}?${params.toString()}`);
+          const data = await res.json();
+          const pagesObj = data?.query?.pages || {};
+          const pages = Object.values(pagesObj).sort((a, b) => (a.index || 0) - (b.index || 0));
+
+          if (!pages.length) {
+            els.autocompleteDropdown.innerHTML = `
+              <div class="px-4 py-3 text-xs text-wiki-muted">
+                No matching Wikipedia articles for "<strong>${escapeHtml(trimmed)}</strong>". Press Enter to search anyway.
+              </div>
+            `;
+            els.autocompleteDropdown.classList.remove('hidden');
+            return;
+          }
+
+          els.autocompleteDropdown.innerHTML = pages
+            .map((page) => {
+              const title = page.title;
+              const desc = page.description || 'Wikipedia article';
+              const thumb = page.thumbnail?.source;
+              const thumbHtml = thumb
+                ? `<img src="${escapeHtml(thumb)}" alt="" class="w-10 h-10 rounded object-cover shrink-0 border border-wiki-borderSubtle" onerror="this.style.display='none'" />`
+                : `<div class="w-10 h-10 rounded bg-wiki-surface border border-wiki-borderSubtle flex items-center justify-center text-xs font-serif text-wiki-muted shrink-0">W</div>`;
+
+              return `
+                <button
+                  type="button"
+                  data-suggestion-title="${escapeHtml(title)}"
+                  class="w-full flex items-center gap-3 px-3.5 py-2 text-left hover:bg-wiki-surfaceHover transition border-b last:border-b-0 border-wiki-borderSubtle cursor-pointer"
+                >
+                  ${thumbHtml}
+                  <div class="min-w-0 flex-1">
+                    <div class="text-sm font-medium text-wiki-link truncate">${escapeHtml(title)}</div>
+                    <div class="text-xs text-wiki-muted truncate">${escapeHtml(desc)}</div>
+                  </div>
+                </button>
+              `;
+            })
+            .join('');
+
+          els.autocompleteDropdown.classList.remove('hidden');
+        } catch (err) {
+          console.warn('Autocomplete error:', err);
+        }
+      }
+
+      els.sidebarToggleBtn.addEventListener('click', () => toggleSidebar());
+      els.sidebarBackdrop.addEventListener('click', () => toggleSidebar(false));
+
+      els.brandHomeBtn.addEventListener('click', () => navigateToArticle('Main Page'));
+
+      document.querySelectorAll('.wiki-nav-link').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-nav-title');
+          if (target) navigateToArticle(target);
+        });
+      });
+
+      els.randomTopBtn.addEventListener('click', goToRandomArticle);
+      els.sidebarRandomBtn.addEventListener('click', goToRandomArticle);
+
+      els.searchInput.addEventListener('input', (e) => {
+        const val = e.target.value;
+        els.clearSearchBtn.classList.toggle('hidden', !val.length);
+        clearTimeout(state.searchDebounceTimer);
+        state.searchDebounceTimer = setTimeout(() => fetchSearchSuggestions(val), 180);
+      });
+
+      els.searchInput.addEventListener('focus', () => {
+        if (els.searchInput.value.trim() && els.autocompleteDropdown.innerHTML.trim()) {
+          els.autocompleteDropdown.classList.remove('hidden');
+        }
+      });
+
+      els.clearSearchBtn.addEventListener('click', () => {
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.add('hidden');
+        els.autocompleteDropdown.classList.add('hidden');
+        els.searchInput.focus();
+      });
+
+      els.autocompleteDropdown.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-suggestion-title]');
+        if (!btn) return;
+        const selectedTitle = btn.getAttribute('data-suggestion-title');
+        els.searchInput.value = selectedTitle;
+        els.clearSearchBtn.classList.remove('hidden');
+        navigateToArticle(selectedTitle);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#searchForm') && !e.target.closest('#autocompleteDropdown')) {
+          els.autocompleteDropdown.classList.add('hidden');
+        }
+      });
+
+      els.searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const query = els.searchInput.value.trim();
+        if (!query) return;
+        navigateToArticle(query);
+      });
+
+      els.backBtn.addEventListener('click', () => {
+        if (state.historyIndex > 0) {
+          state.historyIndex -= 1;
+          navigateToArticle(state.history[state.historyIndex], { pushHistory: false });
+        }
+      });
+
+      els.forwardBtn.addEventListener('click', () => {
+        if (state.historyIndex < state.history.length - 1) {
+          state.historyIndex += 1;
+          navigateToArticle(state.history[state.historyIndex], { pushHistory: false });
+        }
+      });
+
+      els.reloadBtn.addEventListener('click', () => {
+        if (state.mode === 'iframe') {
+          loadIframeArticleView(state.currentTitle);
+        } else {
+          loadApiArticleView(state.currentTitle);
+        }
+      });
+
+      els.clearHistoryBtn.addEventListener('click', () => {
+        state.history = [state.currentTitle];
+        state.historyIndex = 0;
+        renderHistory();
+        updateControls();
+        showToast('Session history cleared');
+      });
+
+      els.historyList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-history-index]');
+        if (!btn) return;
+        const idx = Number(btn.getAttribute('data-history-index'));
+        if (!Number.isNaN(idx) && state.history[idx]) {
+          state.historyIndex = idx;
+          navigateToArticle(state.history[idx], { pushHistory: false });
+        }
+      });
+
+      els.bookmarkBtn.addEventListener('click', () => {
+        const title = state.currentTitle;
+        const existingIdx = state.bookmarks.findIndex((b) => b.toLowerCase() === title.toLowerCase());
+        if (existingIdx >= 0) {
+          state.bookmarks.splice(existingIdx, 1);
+          showToast(`Removed "${title}" from bookmarks`);
+        } else {
+          state.bookmarks.unshift(title);
+          showToast(`Bookmarked "${title}"`);
+        }
+        updateControls();
+      });
+
+      els.bookmarksList.addEventListener('click', (e) => {
+        const removeBtn = e.target.closest('[data-remove-bookmark]');
+        if (removeBtn) {
+          const target = removeBtn.getAttribute('data-remove-bookmark');
+          state.bookmarks = state.bookmarks.filter((b) => b !== target);
+          updateControls();
+          showToast(`Removed "${target}"`);
+          return;
+        }
+
+        const linkBtn = e.target.closest('[data-bookmark-title]');
+        if (linkBtn) {
+          const target = linkBtn.getAttribute('data-bookmark-title');
+          if (target) navigateToArticle(target);
+        }
+      });
+
+      els.modeIframeBtn.addEventListener('click', () => setRenderMode('iframe', true));
+      els.modeApiBtn.addEventListener('click', () => setRenderMode('api', true));
+      els.switchToApiBannerBtn.addEventListener('click', () => setRenderMode('api', true));
+
+      els.apiArticleBody.addEventListener('click', (e) => {
+        const link = e.target.closest('a[data-wiki-target]');
+        if (!link) return;
+        e.preventDefault();
+        const targetTitle = link.getAttribute('data-wiki-target');
+        if (targetTitle) {
+          navigateToArticle(targetTitle);
+        }
+      });
+
+      updateControls();
+      fetchArticleSummary(state.currentTitle);
+      loadIframeArticleView(state.currentTitle);
+    })();
+  </script>
+</body>
+</html>
