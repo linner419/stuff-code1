@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Font Tester</title>
+<style>
+  :root {
+    --bg-primary: #060b14;
+    --bg-surface: #0c1526;
+    --bg-elevated: #122038;
+    --border-subtle: #1e3357;
+    --text-primary: #e6eefc;
+    --text-muted: #8aa2c8;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --danger: #ef4444;
+    --preview-font: system-ui, -apple-system, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background-color: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 1rem 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  h1 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .file-label {
+    background-color: var(--accent);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.45rem 0.9rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .file-label:hover {
+    background-color: var(--accent-hover);
+  }
+
+  input[type="file"] {
+    display: none;
+  }
+
+  .status-text {
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+
+  @media (max-width: 860px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  aside {
+    background-color: var(--bg-surface);
+    border-right: 1px solid var(--border-subtle);
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    overflow-y: auto;
+  }
+
+  @media (max-width: 860px) {
+    aside {
+      border-right: none;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .control-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .control-value {
+    color: var(--text-primary);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.75rem;
+  }
+
+  select,
+  input[type="text"],
+  button.btn-secondary {
+    width: 100%;
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.875rem;
+    outline: none;
+  }
+
+  select:focus,
+  input[type="text"]:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 6px;
+    background: var(--bg-elevated);
+    border-radius: 3px;
+  }
+
+  .button-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  button.btn-secondary {
+    cursor: pointer;
+    font-weight: 500;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  button.btn-secondary:hover {
+    background-color: #192c4d;
+    border-color: #2d4d82;
+  }
+
+  button.btn-secondary.active {
+    background-color: rgba(59, 130, 246, 0.2);
+    border-color: var(--accent);
+    color: #93c5fd;
+  }
+
+  main {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    overflow-y: auto;
+  }
+
+  .preview-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .preview-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 0.5rem;
+  }
+
+  .editable-sample {
+    font-family: var(--preview-font);
+    color: var(--text-primary);
+    outline: none;
+    min-height: 3.5rem;
+    word-break: break-word;
+  }
+
+  .editable-sample:focus {
+    background-color: rgba(18, 32, 56, 0.45);
+    border-radius: 4px;
+  }
+
+  .glyph-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+    gap: 0.4rem;
+  }
+
+  .glyph-cell {
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--preview-font);
+    position: relative;
+    cursor: pointer;
+    user-select: all;
+  }
+
+  .glyph-cell:hover {
+    border-color: var(--accent);
+    background-color: #172947;
+  }
+
+  .glyph-char {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .glyph-code {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.5625rem;
+    color: var(--text-muted);
+    position: absolute;
+    bottom: 2px;
+  }
+
+  .error-banner {
+    background-color: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fca5a5;
+    padding: 0.65rem 0.9rem;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+    display: none;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Web Font Tester</h1>
+    <div class="header-actions">
+      <span class="status-text" id="fontStatus">Using fallback system font</span>
+      <label class="file-label" for="fontInput">Load Font (.woff2, .woff, .ttf, .otf)</label>
+      <input type="file" id="fontInput" accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf" multiple>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside>
+      <div class="error-banner" id="errorBanner"></div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="loadedFontSelect">Loaded Font Family</label>
+        </div>
+        <select id="loadedFontSelect">
+          <option value="">System Sans Fallback</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="googleFontInput">Google Font Name</label>
+        </div>
+        <div style="display: flex; gap: 0.4rem;">
+          <input type="text" id="googleFontInput" placeholder="e.g. Inter or JetBrains Mono">
+          <button type="button" class="btn-secondary" id="loadGoogleBtn" style="width: auto; padding: 0.5rem 0.75rem;">Load</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="fontSizeSlider">Font Size</label>
+          <span class="control-value" id="fontSizeVal">48px</span>
+        </div>
+        <input type="range" id="fontSizeSlider" min="12" max="144" value="48">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="fontWeightSlider">Font Weight</label>
+          <span class="control-value" id="fontWeightVal">400</span>
+        </div>
+        <input type="range" id="fontWeightSlider" min="100" max="900" step="50" value="400">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="lineHeightSlider">Line Height</label>
+          <span class="control-value" id="lineHeightVal">1.25</span>
+        </div>
+        <input type="range" id="lineHeightSlider" min="0.8" max="2.4" step="0.05" value="1.25">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="letterSpacingSlider">Letter Spacing</label>
+          <span class="control-value" id="letterSpacingVal">0.00em</span>
+        </div>
+        <input type="range" id="letterSpacingSlider" min="-0.1" max="0.4" step="0.01" value="0">
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>Style & Case</span>
+        </div>
+        <div class="button-row">
+          <button type="button" class="btn-secondary" id="italicToggle">Italic</button>
+          <button type="button" class="btn-secondary" id="caseToggle">Uppercase</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="presetSelect">Sample Text Preset</label>
+        </div>
+        <select id="presetSelect">
+          <option value="pangram">Pangram</option>
+          <option value="headline">Display Headline</option>
+          <option value="paragraph">Editorial Paragraph</option>
+          <option value="code">Monospace & Symbols</option>
+          <option value="numerals">Numerals & Punctuation</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <button type="button" class="btn-secondary" id="resetControlsBtn">Reset Controls</button>
+      </div>
+    </aside>
+
+    <main>
+      <section class="preview-card">
+        <div class="preview-meta">
+          <span>Live Editable Specimen</span>
+          <span>Click text to edit</span>
+        </div>
+        <div class="editable-sample" id="specimenText" contenteditable="true" spellcheck="false" style="font-size: 48px; font-weight: 400; line-height: 1.25; letter-spacing: 0em;">The quick brown fox jumps over a lazy dog.</div>
+      </section>
+
+      <section class="preview-card">
+        <div class="preview-meta">
+          <span>Waterfall Scale</span>
+          <span>14px – 72px</span>
+        </div>
+        <div id="waterfallContainer" style="display: flex; flex-direction: column; gap: 0.65rem;"></div>
+      </section>
+
+      <section class="preview-card">
+        <div class="preview-meta">
+          <span>Basic Latin Character Map</span>
+          <span>Click glyph to copy</span>
+        </div>
+        <div class="glyph-grid" id="glyphGrid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const presets = {
+      pangram: "The quick brown fox jumps over a lazy dog.",
+      headline: "Precision Typography in Midnight Blue",
+      paragraph: "Clear hierarchy, balanced kerning, and consistent rhythm keep dense interfaces readable across screens of every resolution. Test how counters, terminals, and ascenders hold up at body and display sizes.",
+      code: "const ratio = (16 / 9).toFixed(4); // 0123456789 != l1I0O {} [] () => <= >=",
+      numerals: "0123456789 $1,234.56 -89.00% #42 & @ * + / ? ! : ; ' \""
+    };
+
+    const waterfallSizes = [14, 18, 24, 36, 54, 72];
+
+    const fontInput = document.getElementById("fontInput");
+    const loadedFontSelect = document.getElementById("loadedFontSelect");
+    const googleFontInput = document.getElementById("googleFontInput");
+    const loadGoogleBtn = document.getElementById("loadGoogleBtn");
+    const fontStatus = document.getElementById("fontStatus");
+    const errorBanner = document.getElementById("errorBanner");
+
+    const fontSizeSlider = document.getElementById("fontSizeSlider");
+    const fontWeightSlider = document.getElementById("fontWeightSlider");
+    const lineHeightSlider = document.getElementById("lineHeightSlider");
+    const letterSpacingSlider = document.getElementById("letterSpacingSlider");
+
+    const fontSizeVal = document.getElementById("fontSizeVal");
+    const fontWeightVal = document.getElementById("fontWeightVal");
+    const lineHeightVal = document.getElementById("lineHeightVal");
+    const letterSpacingVal = document.getElementById("letterSpacingVal");
+
+    const italicToggle = document.getElementById("italicToggle");
+    const caseToggle = document.getElementById("caseToggle");
+    const presetSelect = document.getElementById("presetSelect");
+    const resetControlsBtn = document.getElementById("resetControlsBtn");
+
+    const specimenText = document.getElementById("specimenText");
+    const waterfallContainer = document.getElementById("waterfallContainer");
+    const glyphGrid = document.getElementById("glyphGrid");
+
+    let isItalic = false;
+    let isUppercase = false;
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.style.display = msg ? "block" : "none";
+    }
+
+    function addFontOption(familyName, labelText) {
+      const existing = Array.from(loadedFontSelect.options).find(opt => opt.value === familyName);
+      if (!existing) {
+        const option = document.createElement("option");
+        option.value = familyName;
+        option.textContent = labelText || familyName;
+        loadedFontSelect.appendChild(option);
+      }
+      loadedFontSelect.value = familyName;
+      applyFontFamily(familyName);
+    }
+
+    function applyFontFamily(familyName) {
+      const stack = familyName
+        ? `"${familyName.replace(/"/g, '\\"')}", system-ui, -apple-system, sans-serif`
+        : `system-ui, -apple-system, sans-serif`;
+      document.documentElement.style.setProperty("--preview-font", stack);
+      fontStatus.textContent = familyName ? `Active: ${familyName}` : "Using fallback system font";
+    }
+
+    function updateSpecimenStyles() {
+      const size = Number(fontSizeSlider.value);
+      const weight = Number(fontWeightSlider.value);
+      const lineHeight = Number(lineHeightSlider.value);
+      const letterSpacing = Number(letterSpacingSlider.value);
+
+      fontSizeVal.textContent = `${size}px`;
+      fontWeightVal.textContent = `${weight}`;
+      lineHeightVal.textContent = `${lineHeight.toFixed(2)}`;
+      letterSpacingVal.textContent = `${letterSpacing >= 0 ? "+" : ""}${letterSpacing.toFixed(2)}em`;
+
+      specimenText.style.fontSize = `${size}px`;
+      specimenText.style.fontWeight = `${weight}`;
+      specimenText.style.lineHeight = `${lineHeight}`;
+      specimenText.style.letterSpacing = `${letterSpacing}em`;
+      specimenText.style.fontStyle = isItalic ? "italic" : "normal";
+      specimenText.style.textTransform = isUppercase ? "uppercase" : "none";
+
+      renderWaterfall(weight, lineHeight, letterSpacing);
+    }
+
+    function renderWaterfall(weight, lineHeight, letterSpacing) {
+      waterfallContainer.innerHTML = "";
+      const rawText = specimenText.textContent || presets.pangram;
+      const sampleLine = rawText.split("\n")[0].slice(0, 64);
+
+      waterfallSizes.forEach(px => {
+        const row = document.createElement("div");
+        row.style.display = "grid";
+        row.style.gridTemplateColumns = "56px 1fr";
+        row.style.alignItems = "baseline";
+        row.style.gap = "0.75rem";
+        row.style.borderBottom = "1px solid rgba(30, 51, 87, 0.5)";
+        row.style.paddingBottom = "0.4rem";
+
+        const label = document.createElement("span");
+        label.textContent = `${px}px`;
+        label.style.fontFamily = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+        label.style.fontSize = "0.75rem";
+        label.style.color = "var(--text-muted)";
+
+        const text = document.createElement("div");
+        text.textContent = sampleLine;
+        text.style.fontFamily = "var(--preview-font)";
+        text.style.fontSize = `${px}px`;
+        text.style.fontWeight = `${weight}`;
+        text.style.lineHeight = `${lineHeight}`;
+        text.style.letterSpacing = `${letterSpacing}em`;
+        text.style.fontStyle = isItalic ? "italic" : "normal";
+        text.style.textTransform = isUppercase ? "uppercase" : "none";
+        text.style.whiteSpace = "nowrap";
+        text.style.overflow = "hidden";
+        text.style.textOverflow = "ellipsis";
+
+        row.appendChild(label);
+        row.appendChild(text);
+        waterfallContainer.appendChild(row);
+      });
+    }
+
+    function renderGlyphs() {
+      glyphGrid.innerHTML = "";
+      for (let code = 33; code <= 126; code++) {
+        const char = String.fromCharCode(code);
+        const cell = document.createElement("div");
+        cell.className = "glyph-cell";
+        cell.title = `Copy "${char}" (U+${code.toString(16).toUpperCase().padStart(4, "0")})`;
+
+        const charEl = document.createElement("span");
+        charEl.className = "glyph-char";
+        charEl.textContent = char;
+
+        const codeEl = document.createElement("span");
+        codeEl.className = "glyph-code";
+        codeEl.textContent = code.toString(16).toUpperCase();
+
+        cell.appendChild(charEl);
+        cell.appendChild(codeEl);
+
+        cell.addEventListener("click", () => {
+          navigator.clipboard?.writeText(char).catch(() => {});
+          fontStatus.textContent = `Copied "${char}" (U+${code.toString(16).toUpperCase().padStart(4, "0")})`;
+        });
+
+        glyphGrid.appendChild(cell);
+      }
+    }
+
+    fontInput.addEventListener("change", async (event) => {
+      showError("");
+      const files = Array.from(event.target.files || []);
+      for (const file of files) {
+        try {
+          const buffer = await file.arrayBuffer();
+          const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " ");
+          const face = new FontFace(cleanName, buffer);
+          const loadedFace = await face.load();
+          document.fonts.add(loadedFace);
+          addFontOption(cleanName, `${cleanName} (${file.name.split(".").pop().toLowerCase()})`);
+        } catch (err) {
+          showError(`Could not load "${file.name}": ${err.message || "Invalid font binary"}`);
+        }
+      }
+      fontInput.value = "";
+    });
+
+    loadGoogleBtn.addEventListener("click", () => {
+      showError("");
+      const name = googleFontInput.value.trim();
+      if (!name) {
+        showError("Enter a Google Font family name first.");
+        return;
+      }
+
+      const id = "gf-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      let link = document.getElementById(id);
+      if (!link) {
+        link = document.createElement("link");
+        link.id = id;
+        link.rel = "stylesheet";
+        link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(name)}:ital,wght@0,100..900;1,100..900&display=swap`;
+        link.onerror = () => {
+          showError(`Failed to load stylesheet for "${name}". Check spelling or network access.`);
+        };
+        document.head.appendChild(link);
+      }
+
+      fontStatus.textContent = `Loading ${name}...`;
+      document.fonts.ready.then(() => {
+        addFontOption(name, `${name} (Google Font)`);
+      });
+    });
+
+    googleFontInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        loadGoogleBtn.click();
+      }
+    });
+
+    loadedFontSelect.addEventListener("change", (e) => {
+      showError("");
+      applyFontFamily(e.target.value);
+    });
+
+    [fontSizeSlider, fontWeightSlider, lineHeightSlider, letterSpacingSlider].forEach(slider => {
+      slider.addEventListener("input", updateSpecimenStyles);
+    });
+
+    italicToggle.addEventListener("click", () => {
+      isItalic = !isItalic;
+      italicToggle.classList.toggle("active", isItalic);
+      updateSpecimenStyles();
+    });
+
+    caseToggle.addEventListener("click", () => {
+      isUppercase = !isUppercase;
+      caseToggle.classList.toggle("active", isUppercase);
+      updateSpecimenStyles();
+    });
+
+    presetSelect.addEventListener("change", (e) => {
+      const nextText = presets[e.target.value];
+      if (nextText) {
+        specimenText.textContent = nextText;
+        updateSpecimenStyles();
+      }
+    });
+
+    specimenText.addEventListener("input", () => {
+      renderWaterfall(
+        Number(fontWeightSlider.value),
+        Number(lineHeightSlider.value),
+        Number(letterSpacingSlider.value)
+      );
+    });
+
+    resetControlsBtn.addEventListener("click", () => {
+      showError("");
+      fontSizeSlider.value = "48";
+      fontWeightSlider.value = "400";
+      lineHeightSlider.value = "1.25";
+      letterSpacingSlider.value = "0";
+      isItalic = false;
+      isUppercase = false;
+      italicToggle.classList.remove("active");
+      caseToggle.classList.remove("active");
+      presetSelect.value = "pangram";
+      specimenText.textContent = presets.pangram;
+      updateSpecimenStyles();
+    });
+
+    renderGlyphs();
+    updateSpecimenStyles();
+  </script>
+</body>
+</html>
