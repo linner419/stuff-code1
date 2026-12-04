@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JSON Workbench — Utilitarian Inspector</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          },
+          colors: {
+            ide: {
+              bg: '#0d1015',
+              panel: '#12161d',
+              surface: '#171c26',
+              elevated: '#1d2330',
+              hover: '#222938',
+              border: '#262e3d',
+              borderSubtle: '#1c222e',
+              text: '#e2e8f0',
+              muted: '#8b96a8',
+              dim: '#5c6678',
+              accent: '#3b82f6',
+              accentDim: 'rgba(59, 130, 246, 0.14)',
+              ok: '#10b981',
+              okDim: 'rgba(16, 185, 129, 0.14)',
+              err: '#ef4444',
+              errDim: 'rgba(239, 68, 68, 0.15)',
+              warn: '#f59e0b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Utilitarian IDE styling: crisp borders, tabular numbers, thin scrollbars */
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background-color: #0d1015;
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .tabular-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom subtle scrollbars for dense inspection */
+    ::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d1015;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #252d3c;
+      border: 2px solid #0d1015;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #364156;
+    }
+
+    /* Code editor overlay & textarea exact alignment */
+    .editor-layer {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      line-height: 20px;
+      tab-size: 2;
+      -moz-tab-size: 2;
+      white-space: pre;
+      word-wrap: normal;
+      overflow-wrap: normal;
+      padding: 10px 14px;
+      margin: 0;
+      border: 0;
+      letter-spacing: normal;
+      font-variant-ligatures: none;
+    }
+
+    #codeTextarea {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      color: transparent;
+      caret-color: #e2e8f0;
+      background: transparent;
+      resize: none;
+      outline: none;
+      overflow: auto;
+    }
+
+    #codeTextarea::selection {
+      background: rgba(59, 130, 246, 0.32);
+      color: transparent;
+    }
+
+    #highlightLayer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+      color: #e2e8f0;
+    }
+
+    /* High-contrast syntax tokens */
+    .tok-key { color: #7dd3fc; }
+    .tok-str { color: #86efac; }
+    .tok-num { color: #fbbf24; }
+    .tok-bool { color: #c084fc; }
+    .tok-null { color: #f87171; font-style: italic; }
+    .tok-punc { color: #7c8798; }
+    .tok-match {
+      background-color: rgba(245, 158, 11, 0.28);
+      outline: 1px solid rgba(245, 158, 11, 0.65);
+      border-radius: 2px;
+    }
+    .tok-error-line {
+      background-color: rgba(239, 68, 68, 0.14);
+      border-bottom: 1px dashed #ef4444;
+    }
+
+    /* Split divider */
+    .split-resizer {
+      width: 5px;
+      margin: 0 -2px;
+      cursor: col-resize;
+      position: relative;
+      z-index: 15;
+      background: transparent;
+      transition: background-color 0.12s ease;
+      flex-shrink: 0;
+    }
+    .split-resizer::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 2px;
+      width: 1px;
+      background: #262e3d;
+    }
+    .split-resizer:hover::after,
+    .split-resizer.dragging::after {
+      background: #3b82f6;
+      width: 2px;
+      left: 1.5px;
+    }
+
+    /* Tree row indentation guide */
+    .tree-row:hover {
+      background-color: #1a202c;
+    }
+    .tree-row.selected {
+      background-color: rgba(59, 130, 246, 0.16);
+      outline: 1px solid rgba(59, 130, 246, 0.35);
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-ide-bg text-ide-text select-none">
+
+  <!-- TOP TOOLBAR (~40px compact utilitarian header) -->
+  <header class="h-[40px] min-h-[40px] bg-ide-panel border-b border-ide-border px-2.5 flex items-center justify-between gap-2 overflow-x-auto">
+    <!-- Left: Document Tabs + Presets -->
+    <div class="flex items-center gap-1 min-w-0 shrink-0" role="tablist" aria-label="JSON Documents">
+      <div id="tabBar" class="flex items-center gap-1"></div>
+      <button
+        id="newTabBtn"
+        type="button"
+        title="New Document Tab"
+        class="h-6 px-2 rounded border border-transparent hover:border-ide-border hover:bg-ide-elevated text-ide-muted hover:text-ide-text text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
+      >
+        <span>+</span>
+        <span class="hidden sm:inline">New</span>
+      </button>
+
+      <div class="h-4 w-[1px] bg-ide-border mx-1"></div>
+
+      <!-- Presets Dropdown -->
+      <div class="relative">
+        <select
+          id="presetSelect"
+          aria-label="Load Preset Sample"
+          title="Load sample JSON preset into current tab"
+          class="h-6 px-2 rounded bg-ide-surface border border-ide-border text-[11px] font-medium text-ide-muted hover:text-ide-text hover:border-ide-dim focus:outline-none focus:border-ide-accent cursor-pointer"
+        >
+          <option value="" selected disabled>Presets…</option>
+          <option value="config">Sample Config</option>
+          <option value="api">API Payload</option>
+          <option value="manifest">Package Manifest</option>
+          <option value="blank">Clear / Blank ({})</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Center: Primary Actions -->
+    <div class="flex items-center gap-1 shrink-0">
+      <!-- Format + Indent Toggle -->
+      <div class="flex items-center rounded border border-ide-border bg-ide-surface overflow-hidden h-6">
+        <button
+          id="formatBtn"
+          type="button"
+          title="Format / Pretty Print JSON (Alt+Shift+F)"
+          class="h-full px-2 text-[11px] font-medium text-ide-text hover:bg-ide-elevated transition-colors cursor-pointer flex items-center gap-1"
+        >
+          <span>Format</span>
+        </button>
+        <button
+          id="indentToggleBtn"
+          type="button"
+          title="Toggle Indentation Width (2 spaces / 4 spaces)"
+          class="h-full px-1.5 border-l border-ide-border bg-ide-panel hover:bg-ide-elevated text-[10px] tabular-mono text-ide-muted hover:text-ide-text transition-colors cursor-pointer"
+        >
+          2sp
+        </button>
+      </div>
+
+      <button
+        id="minifyBtn"
+        type="button"
+        title="Minify JSON (Single Line)"
+        class="h-6 px-2 rounded border border-ide-border bg-ide-surface hover:bg-ide-elevated text-[11px] font-medium text-ide-text transition-colors cursor-pointer"
+      >
+        Minify
+      </button>
+
+      <button
+        id="validateBtn"
+        type="button"
+        title="Validate JSON Syntax & Jump to Error if Invalid"
+        class="h-6 px-2 rounded border border-ide-border bg-ide-surface hover:bg-ide-elevated text-[11px] font-medium text-ide-text transition-colors cursor-pointer"
+      >
+        Validate
+      </button>
+
+      <div class="h-4 w-[1px] bg-ide-border mx-0.5"></div>
+
+      <button
+        id="undoBtn"
+        type="button"
+        title="Undo (Ctrl/Cmd+Z)"
+        disabled
+        class="h-6 px-1.5 rounded border border-ide-border bg-ide-surface hover:bg-ide-elevated disabled:opacity-35 disabled:pointer-events-none text-[11px] tabular-mono text-ide-text transition-colors cursor-pointer"
+      >
+        Undo
+      </button>
+      <button
+        id="redoBtn"
+        type="button"
+        title="Redo (Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z)"
+        disabled
+        class="h-6 px-1.5 rounded border border-ide-border bg-ide-surface hover:bg-ide-elevated disabled:opacity-35 disabled:pointer-events-none text-[11px] tabular-mono text-ide-text transition-colors cursor-pointer"
+      >
+        Redo
+      </button>
+
+      <div class="h-4 w-[1px] bg-ide-border mx-0.5"></div>
+
+      <button
+        id="copyBtn"
+        type="button"
+        title="Copy JSON to Clipboard"
+        class="h-6 px-2 rounded border border-ide-border bg-ide-surface hover:bg-ide-elevated text-[11px] font-medium text-ide-text transition-colors cursor-pointer"
+      >
+        Copy
+      </button>
+
+      <button
+        id="downloadBtn"
+        type="button"
+        title="Download .json File"
+        class="h-6 px-2 rounded border border-ide-border bg-ide-surface hover:bg-ide-elevated text-[11px] font-medium text-ide-text transition-colors cursor-pointer"
+      >
+        Export
+      </button>
+
+      <button
+        id="uploadBtn"
+        type="button"
+        title="Upload Local .json File"
+        class="h-6 px-2 rounded border border-ide-border bg-ide-surface hover:bg-ide-elevated text-[11px] font-medium text-ide-text transition-colors cursor-pointer"
+      >
+        Import
+      </button>
+      <input id="fileInput" type="file" accept=".json,application/json,text/plain" class="hidden" />
+    </div>
+
+    <!-- Right: View Mode Segmented Control -->
+    <div class="flex items-center rounded border border-ide-border bg-ide-surface p-0.5 h-6 shrink-0" role="group" aria-label="View Mode">
+      <button
+        data-view="split"
+        type="button"
+        class="view-mode-btn h-full px-2 rounded-[2px] text-[11px] font-medium transition-colors cursor-pointer bg-ide-elevated text-ide-text"
+      >
+        Split
+      </button>
+      <button
+        data-view="code"
+        type="button"
+        class="view-mode-btn h-full px-2 rounded-[2px] text-[11px] font-medium transition-colors cursor-pointer text-ide-muted hover:text-ide-text"
+      >
+        Code
+      </button>
+      <button
+        data-view="tree"
+        type="button"
+        class="view-mode-btn h-full px-2 rounded-[2px] text-[11px] font-medium transition-colors cursor-pointer text-ide-muted hover:text-ide-text"
+      >
+        Tree
+      </button>
+    </div>
+  </header>
+
+  <!-- Inline Action Feedback Banner (replaces alert()) -->
+  <div
+    id="toastBar"
+    class="hidden h-7 px-3 bg-ide-elevated border-b border-ide-border flex items-center justify-between text-xs text-ide-text"
+  >
+    <span id="toastMessage" class="tabular-mono text-[11px]"></span>
+    <button id="toastClose" type="button" class="text-[11px] text-ide-muted hover:text-ide-text px-1 cursor-pointer">Dismiss</button>
+  </div>
+
+  <!-- DUAL-PANE WORKSPACE -->
+  <main id="workspace" class="flex-1 min-h-0 w-full flex flex-col md:flex-row overflow-hidden bg-ide-bg">
+
+    <!-- LEFT PANE: RAW JSON CODE EDITOR -->
+    <section
+      id="codePane"
+      aria-label="Raw JSON Editor"
+      class="flex flex-col min-w-0 min-h-[220px] md:min-h-0 h-1/2 md:h-full bg-ide-bg md:w-1/2"
+    >
+      <!-- Sub-header & Search Bar -->
+      <div class="h-8 min-h-[32px] bg-ide-panel border-b border-ide-border px-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-ide-muted">Source</span>
+          <span id="parseBadgeMini" class="text-[10px] tabular-mono px-1.5 py-0.5 rounded bg-ide-okDim text-ide-ok font-medium">
+            VALID
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button
+            id="toggleSearchBtn"
+            type="button"
+            title="Search / Filter in Source (Ctrl/Cmd+F)"
+            class="h-6 px-2 rounded border border-ide-border bg-ide-surface hover:bg-ide-elevated text-[11px] text-ide-muted hover:text-ide-text transition-colors cursor-pointer"
+          >
+            Find
+          </button>
+        </div>
+      </div>
+
+      <!-- Search / Filter Strip (hidden unless toggled or Ctrl+F) -->
+      <div
+        id="searchBar"
+        class="hidden h-8 min-h-[32px] bg-ide-surface border-b border-ide-border px-2.5 flex items-center gap-1.5"
+      >
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Find text or key in JSON…"
+          class="h-6 flex-1 min-w-0 px-2 rounded bg-ide-bg border border-ide-border focus:border-ide-accent focus:outline-none text-xs tabular-mono text-ide-text placeholder:text-ide-dim"
+        />
+        <span id="searchCount" class="text-[11px] tabular-mono text-ide-muted px-1 shrink-0">0/0</span>
+        <button
+          id="searchPrevBtn"
+          type="button"
+          title="Previous Match (Shift+Enter)"
+          class="h-6 px-1.5 rounded border border-ide-border bg-ide-panel hover:bg-ide-elevated text-[11px] text-ide-muted hover:text-ide-text cursor-pointer"
+        >
+          Prev
+        </button>
+        <button
+          id="searchNextBtn"
+          type="button"
+          title="Next Match (Enter)"
+          class="h-6 px-1.5 rounded border border-ide-border bg-ide-panel hover:bg-ide-elevated text-[11px] text-ide-muted hover:text-ide-text cursor-pointer"
+        >
+          Next
+        </button>
+        <button
+          id="searchCloseBtn"
+          type="button"
+          title="Close Search (Escape)"
+          class="h-6 px-1.5 rounded hover:bg-ide-elevated text-[11px] text-ide-muted hover:text-ide-text cursor-pointer"
+        >
+          Esc
+        </button>
+      </div>
+
+      <!-- Line Numbers + Synchronized Code Surface -->
+      <div class="relative flex-1 min-h-0 flex overflow-hidden">
+        <!-- Line Numbers Gutter -->
+        <div
+          id="lineNumbers"
+          aria-hidden="true"
+          class="w-12 min-w-[48px] bg-ide-panel border-r border-ide-borderSubtle py-[10px] text-right pr-2.5 select-none overflow-hidden tabular-mono text-[13px] leading-[20px] text-ide-dim"
+        >
+          1
+        </div>
+
+        <!-- Syntax + Textarea Container -->
+        <div class="relative flex-1 min-w-0 h-full overflow-hidden bg-ide-bg">
+          <!-- Active Line Background Highlight -->
+          <div
+            id="activeLineBg"
+            aria-hidden="true"
+            class="absolute left-0 right-0 h-[20px] bg-ide-surface/75 pointer-events-none z-0"
+            style="top: 10px;"
+          ></div>
+
+          <!-- Syntax Highlighting Layer -->
+          <pre id="highlightLayer" aria-hidden="true" class="editor-layer"></pre>
+
+          <!-- Editable Textarea -->
+          <textarea
+            id="codeTextarea"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            aria-label="JSON Source Code"
+            class="editor-layer"
+          ></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESIZABLE SPLIT HANDLE (Desktop) -->
+    <div
+      id="splitResizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize Editor Panes"
+      title="Drag to resize panes"
+      class="hidden md:block split-resizer"
+    ></div>
+
+    <!-- RIGHT PANE: STRUCTURED TREE & PATH INSPECTOR -->
+    <section
+      id="treePane"
+      aria-label="JSON Tree and Path Inspector"
+      class="flex flex-col min-w-0 min-h-[240px] md:min-h-0 h-1/2 md:h-full bg-ide-panel md:w-1/2 border-t md:border-t-0 border-ide-border"
+    >
+      <!-- Tree Sub-header -->
+      <div class="h-8 min-h-[32px] bg-ide-panel border-b border-ide-border px-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-ide-muted">Tree & Inspector</span>
+          <span id="staleWarningBadge" class="hidden text-[10px] tabular-mono px-1.5 py-0.5 rounded bg-ide-warn/15 text-ide-warn border border-ide-warn/30">
+            OUT OF SYNC (INVALID JSON)
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            id="expandAllBtn"
+            type="button"
+            title="Expand All Nodes"
+            class="h-6 px-2 rounded border border-ide-border bg-ide-surface hover:bg-ide-elevated text-[11px] text-ide-muted hover:text-ide-text transition-colors cursor-pointer"
+          >
+            Expand All
+          </button>
+          <button
+            id="collapseAllBtn"
+            type="button"
+            title="Collapse All Nodes"
+            class="h-6 px-2 rounded border border-ide-border bg-ide-surface hover:bg-ide-elevated text-[11px] text-ide-muted hover:text-ide-text transition-colors cursor-pointer"
+          >
+            Collapse All
+          </button>
+        </div>
+      </div>
+
+      <!-- Path & Node Inspector Bar -->
+      <div id="inspectorBar" class="bg-ide-surface border-b border-ide-border px-2.5 py-2 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0 flex-1">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-ide-dim shrink-0">Path</span>
+            <code
+              id="selectedPathCode"
+              class="text-[11px] tabular-mono text-sky-300 bg-ide-bg border border-ide-borderSubtle px-1.5 py-0.5 rounded truncate flex-1"
+            >$</code>
+            <button
+              id="copyPathBtn"
+              type="button"
+              title="Copy JSONPath"
+              class="h-5 px-1.5 rounded border border-ide-border bg-ide-panel hover:bg-ide-elevated text-[10px] text-ide-muted hover:text-ide-text shrink-0 cursor-pointer"
+            >
+              Copy Path
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="selectedTypeBadge" class="text-[10px] tabular-mono px-1.5 py-0.5 rounded bg-ide-elevated text-ide-text border border-ide-border">
+              object
+            </span>
+            <span id="selectedMetaText" class="text-[10px] tabular-mono text-ide-muted">
+              0 keys
+            </span>
+          </div>
+        </div>
+
+        <!-- Inline Primitive Editor & Node Mutations -->
+        <div id="nodeControlsRow" class="flex flex-wrap items-center gap-1.5 pt-0.5">
+          <!-- Dynamically populated based on selected node type -->
+        </div>
+      </div>
+
+      <!-- Parse Error Banner inside Tree Pane when JSON is invalid -->
+      <div
+        id="treeParseErrorBox"
+        class="hidden m-2.5 p-2.5 rounded border border-ide-err/40 bg-ide-errDim text-xs"
+      >
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="font-semibold text-red-300 text-[11px] uppercase tracking-wide">JSON Syntax Error</span>
+          <button
+            id="jumpToErrorBtn"
+            type="button"
+            class="h-5 px-2 rounded bg-red-500/20 hover:bg-red-500/30 border border-red-400/40 text-[11px] tabular-mono text-red-200 cursor-pointer"
+          >
+            Jump to Error
+          </button>
+        </div>
+        <p id="treeParseErrorMsg" class="tabular-mono text-[11px] text-red-200/90 break-all"></p>
+        <p class="text-[11px] text-ide-muted mt-1.5">
+          Fix syntax in the source editor to re-enable live structural editing. Last valid AST snapshot (if available) is shown below for reference.
+        </p>
+      </div>
+
+      <!-- Tree Container -->
+      <div id="treeContainer" class="flex-1 min-h-0 overflow-auto py-1.5 px-1 tabular-mono text-[12px] leading-[22px]">
+        <!-- Rendered tree nodes -->
+      </div>
+    </section>
+  </main>
+
+  <!-- VALIDATION & STATUS BAR (~26px bottom bar) -->
+  <footer class="h-[26px] min-h-[26px] bg-ide-panel border-t border-ide-border px-2.5 flex items-center justify-between gap-3 text-[11px] tabular-mono overflow-x-auto">
+    <!-- Left: Live Validation Status (Clickable to jump to error) -->
+    <div class="flex items-center gap-2 min-w-0">
+      <button
+        id="statusValidationBtn"
+        type="button"
+        class="flex items-center gap-1.5 text-left truncate cursor-pointer hover:underline focus:outline-none"
+      >
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-ide-ok shrink-0"></span>
+        <span id="statusValidationText" class="text-ide-ok font-medium truncate">Valid JSON</span>
+      </button>
+    </div>
+
+    <!-- Right: Cursor, Indent, Metrics -->
+    <div class="flex items-center gap-3 text-ide-muted shrink-0">
+      <span id="cursorPosText" title="Cursor Line and Column">Ln 1, Col 1</span>
+      <span class="text-ide-border">|</span>
+      <span id="indentStatusText" title="Indentation Setting">Indent: 2 spaces</span>
+      <span class="text-ide-border">|</span>
+      <span id="metricsText" title="Character and Byte Size">0 chars · 0 B</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // PRESET DOCUMENTS
+      // =========================================================================
+      const PRESETS = {
+        config: JSON.stringify({
+          service: {
+            name: 'edge-router-v3',
+            environment: 'production',
+            region: 'us-west-2',
+            replicas: 6,
+            debug: false,
+            fallbackEndpoint: null
+          },
+          endpoints: [
+            {
+              id: 'ep-primary',
+              url: 'https://api.internal.example.net/v3/stream',
+              timeoutMs: 2500,
+              retries: 3,
+              enabled: true
+            },
+            {
+              id: 'ep-secondary',
+              url: 'https://dr-api.internal.example.net/v3/stream',
+              timeoutMs: 4000,
+              retries: 2,
+              enabled: false
+            }
+          ],
+          rateLimits: {
+            burst: 500,
+            sustainedPerSec: 120,
+            allowlistCidrs: ['10.24.0.0/16', '172.16.4.0/24']
+          }
+        }, null, 2),
+
+        api: JSON.stringify({
+          requestId: 'req_01JEG9X8K2M4N6P8Q0R2S4T6V8',
+          timestamp: '2026-12-04T04:15:00.000Z',
+          status: 200,
+          pagination: {
+            page: 1,
+            pageSize: 25,
+            totalItems: 142,
+            hasMore: true
+          },
+          data: [
+            {
+              id: 'job_901',
+              state: 'completed',
+              durationMs: 418,
+              exitCode: 0,
+              metrics: { cpuPct: 14.2, memMb: 256 }
+            },
+            {
+              id: 'job_902',
+              state: 'running',
+              durationMs: 1120,
+              exitCode: null,
+              metrics: { cpuPct: 68.7, memMb: 1024 }
+            }
+          ],
+          errors: []
+        }, null, 2),
+
+        manifest: JSON.stringify({
+          name: '@org/json-inspector-core',
+          version: '1.4.2',
+          private: true,
+          type: 'module',
+          exports: {
+            '.': './dist/index.js',
+            './schema': './dist/schema.json'
+          },
+          scripts: {
+            build: 'tsc -p tsconfig.build.json',
+            test: 'node --test dist/**/*.test.js',
+            lint: 'eslint src --ext .ts'
+          },
+          engines: {
+            node: '>=20.0.0'
+          }
+        }, null, 2),
+
+        blank: '{}'
+      };
+
+      // =========================================================================
+      // APPLICATION STATE
+      // =========================================================================
+      function createDoc(title, content) {
+        return {
+          id: 'doc_' + Math.random().toString(36).slice(2, 9),
+          title,
+          content,
+          history: [content],
+          historyIndex: 0,
+          cursorPos: 0,
+          scrollTop: 0,
+          scrollLeft: 0,
+          selectedPath: '$',
+          collapsedPaths: new Set(),
+          lastValidData: null,
+          lastValidText: null
+        };
+      }
+
+      const state = {
+        docs: [
+          createDoc('config.json', PRESETS.config),
+          createDoc('payload.json', PRESETS.api)
+        ],
+        activeDocId: null,
+        indentSize: 2,
+        viewMode: 'split', // 'split' | 'code' | 'tree'
+        splitRatio: 0.5,
+        searchOpen: false,
+        searchQuery: '',
+        searchMatches: [], // array of { start, end, line }
+        searchMatchIndex: -1,
+        validation: {
+          valid: true,
+          error: null, // { message, line, col, index }
+          stats: { nodeCount: 0, keyCount: 0 }
+        }
+      };
+      state.activeDocId = state.docs[0].id;
+
+      function getActiveDoc() {
+        return state.docs.find(d => d.id === state.activeDocId) || state.docs[0];
+      }
+
+      // =========================================================================
+      // DOM REFERENCES
+      // =========================================================================
+      const dom = {
+        tabBar: document.getElementById('tabBar'),
+        newTabBtn: document.getElementById('newTabBtn'),
+        presetSelect: document.getElementById('presetSelect'),
+        formatBtn: document.getElementById('formatBtn'),
+        indentToggleBtn: document.getElementById('indentToggleBtn'),
+        minifyBtn: document.getElementById('minifyBtn'),
+        validateBtn: document.getElementById('validateBtn'),
+        undoBtn: document.getElementById('undoBtn'),
+        redoBtn: document.getElementById('redoBtn'),
+        copyBtn: document.getElementById('copyBtn'),
+        downloadBtn: document.getElementById('downloadBtn'),
+        uploadBtn: document.getElementById('uploadBtn'),
+        fileInput: document.getElementById('fileInput'),
+        viewModeBtns: Array.from(document.querySelectorAll('.view-mode-btn')),
+
+        toastBar: document.getElementById('toastBar'),
+        toastMessage: document.getElementById('toastMessage'),
+        toastClose: document.getElementById('toastClose'),
+
+        workspace: document.getElementById('workspace'),
+        codePane: document.getElementById('codePane'),
+        treePane: document.getElementById('treePane'),
+        splitResizer: document.getElementById('splitResizer'),
+
+        parseBadgeMini: document.getElementById('parseBadgeMini'),
+        toggleSearchBtn: document.getElementById('toggleSearchBtn'),
+        searchBar: document.getElementById('searchBar'),
+        searchInput: document.getElementById('searchInput'),
+        searchCount: document.getElementById('searchCount'),
+        searchPrevBtn: document.getElementById('searchPrevBtn'),
+        searchNextBtn: document.getElementById('searchNextBtn'),
+        searchCloseBtn: document.getElementById('searchCloseBtn'),
+
+        lineNumbers: document.getElementById('lineNumbers'),
+        activeLineBg: document.getElementById('activeLineBg'),
+        highlightLayer: document.getElementById('highlightLayer'),
+        codeTextarea: document.getElementById('codeTextarea'),
+
+        staleWarningBadge: document.getElementById('staleWarningBadge'),
+        expandAllBtn: document.getElementById('expandAllBtn'),
+        collapseAllBtn: document.getElementById('collapseAllBtn'),
+        selectedPathCode: document.getElementById('selectedPathCode'),
+        copyPathBtn: document.getElementById('copyPathBtn'),
+        selectedTypeBadge: document.getElementById('selectedTypeBadge'),
+        selectedMetaText: document.getElementById('selectedMetaText'),
+        nodeControlsRow: document.getElementById('nodeControlsRow'),
+
+        treeParseErrorBox: document.getElementById('treeParseErrorBox'),
+        treeParseErrorMsg: document.getElementById('treeParseErrorMsg'),
+        jumpToErrorBtn: document.getElementById('jumpToErrorBtn'),
+        treeContainer: document.getElementById('treeContainer'),
+
+        statusValidationBtn: document.getElementById('statusValidationBtn'),
+        statusDot: document.getElementById('statusDot'),
+        statusValidationText: document.getElementById('statusValidationText'),
+        cursorPosText: document.getElementById('cursorPosText'),
+        indentStatusText: document.getElementById('indentStatusText'),
+        metricsText: document.getElementById('metricsText')
+      };
+
+      // =========================================================================
+      // NOTIFICATION BAR (NO alert())
+      // =========================================================================
+      let toastTimer = null;
+      function showMessage(msg, isError = false) {
+        dom.toastMessage.textContent = msg;
+        dom.toastMessage.className = `tabular-mono text-[11px] ${isError ? 'text-red-300' : 'text-ide-text'}`;
+        dom.toastBar.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          dom.toastBar.classList.add('hidden');
+        }, 4200);
+      }
+
+      dom.toastClose.addEventListener('click', () => {
+        dom.toastBar.classList.add('hidden');
+      });
+
+      // =========================================================================
+      // JSON PARSER & POSITION/ERROR LOCATOR
+      // =========================================================================
+      function indexToLineCol(text, index) {
+        const clamped = Math.max(0, Math.min(text.length, index));
+        let line = 1;
+        let col = 1;
+        for (let i = 0; i < clamped; i++) {
+          if (text[i] === '\n') {
+            line++;
+            col = 1;
+          } else {
+            col++;
+          }
+        }
+        return { line, col };
+      }
+
+      function lineColToIndex(text, targetLine, targetCol = 1) {
+        const lines = text.split('\n');
+        const lineIdx = Math.max(0, Math.min(lines.length - 1, targetLine - 1));
+        let pos = 0;
+        for (let i = 0; i < lineIdx; i++) {
+          pos += lines[i].length + 1;
+        }
+        const colIdx = Math.max(0, Math.min(lines[lineIdx].length, targetCol - 1));
+        return pos + colIdx;
+      }
+
+      function extractErrorPosition(message, text) {
+        // Native V8/SpiderMonkey/JSC JSON.parse error formats often include position or line/column
+        const posMatch = message.match(/position\s+(\d+)/i);
+        if (posMatch) {
+          const idx = parseInt(posMatch[1], 10);
+          const lc = indexToLineCol(text, idx);
+          return { line: lc.line, col: lc.col, index: idx };
+        }
+        const lineColMatch = message.match(/line\s+(\d+)\s+column\s+(\d+)/i);
+        if (lineColMatch) {
+          const line = parseInt(lineColMatch[1], 10);
+          const col = parseInt(lineColMatch[2], 10);
+          return { line, col, index: lineColToIndex(text, line, col) };
+        }
+        // Fallback: scan character by character using a lightweight structural check to find approximate error spot
+        const approxIdx = findApproximateSyntaxErrorIndex(text);
+        const lc = indexToLineCol(text, approxIdx);
+        return { line: lc.line, col: lc.col, index: approxIdx };
+      }
+
+      function findApproximateSyntaxErrorIndex(text) {
+        try {
+          JSON.parse(text);
+          return 0;
+        } catch (_) {
+          // Binary search / prefix check for earliest invalid JSON prefix or structural mismatch
+          let lo = 0;
+          let hi = text.length;
+          // Check if trailing garbage exists after a valid root value
+          let depth = 0;
+          let inStr = false;
+          let esc = false;
+          let rootClosedAt = -1;
+          for (let i = 0; i < text.length; i++) {
+            const ch = text[i];
+            if (inStr) {
+              if (esc) {
+                esc = false;
+              } else if (ch === '\\') {
+                esc = true;
+              } else if (ch === '"') {
+                inStr = false;
+              }
+              continue;
+            }
+            if (ch === '"') {
+              inStr = true;
+              continue;
+            }
+            if (ch === '{' || ch === '[') {
+              depth++;
+            } else if (ch === '}' || ch === ']') {
+              depth--;
+              if (depth === 0 && rootClosedAt === -1) {
+                rootClosedAt = i;
+              } else if (depth < 0) {
+                return i;
+              }
+            } else if (rootClosedAt !== -1 && !/\s/.test(ch)) {
+              return i;
+            }
+          }
+          if (inStr) return text.length;
+          if (depth !== 0) return text.length;
+          return Math.min(text.length, Math.max(0, lo));
+        }
+      }
+
+      function computeJsonStats(value) {
+        let nodeCount = 0;
+        let keyCount = 0;
+        function walk(v) {
+          nodeCount++;
+          if (Array.isArray(v)) {
+            for (const item of v) walk(item);
+          } else if (v !== null && typeof v === 'object') {
+            const keys = Object.keys(v);
+            keyCount += keys.length;
+            for (const k of keys) walk(v[k]);
+          }
+        }
+        walk(value);
+        return { nodeCount, keyCount };
+      }
+
+      function validateAndParse(doc) {
+        const raw = doc.content;
+        if (!raw.trim()) {
+          state.validation = {
+            valid: false,
+            error: { message: 'Empty document: expected JSON value', line: 1, col: 1, index: 0 },
+            stats: { nodeCount: 0, keyCount: 0 }
+          };
+          return;
+        }
+
+        try {
+          const parsed = JSON.parse(raw);
+          const stats = computeJsonStats(parsed);
+          doc.lastValidData = parsed;
+          doc.lastValidText = raw;
+          state.validation = {
+            valid: true,
+            error: null,
+            stats
+          };
+        } catch (err) {
+          const msg = err && err.message ? err.message : 'Invalid JSON syntax';
+          const pos = extractErrorPosition(msg, raw);
+          state.validation = {
+            valid: false,
+            error: {
+              message: msg,
+              line: pos.line,
+              col: pos.col,
+              index: pos.index
+            },
+            stats: state.validation.stats
+          };
+        }
+      }
+
+      // =========================================================================
+      // SYNTAX HIGHLIGHTER & SEARCH OVERLAY
+      // =========================================================================
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function highlightJsonWithSearch(text, matches, errorLine) {
+        // Tokenize raw JSON cleanly while preserving exact character offsets for search highlights
+        const tokens = [];
+        const len = text.length;
+        let i = 0;
+
+        while (i < len) {
+          const ch = text[i];
+
+          // Whitespace
+          if (/\s/.test(ch)) {
+            let start = i;
+            while (i < len && /\s/.test(text[i])) i++;
+            tokens.push({ type: 'plain', start, end: i, value: text.slice(start, i) });
+            continue;
+          }
+
+          // Strings (either object key or string value)
+          if (ch === '"') {
+            const start = i;
+            i++;
+            let closed = false;
+            while (i < len) {
+              if (text[i] === '\\') {
+                i += 2;
+                continue;
+              }
+              if (text[i] === '"') {
+                i++;
+                closed = true;
+                break;
+              }
+              i++;
+            }
+            // Look ahead past whitespace for colon to determine if key
+            let look = i;
+            while (look < len && /\s/.test(text[look])) look++;
+            const isKey = closed && text[look] === ':';
+            tokens.push({
+              type: isKey ? 'key' : 'str',
+              start,
+              end: i,
+              value: text.slice(start, i)
+            });
+            continue;
+          }
+
+          // Numbers
+          if (ch === '-' || (ch >= '0' && ch <= '9')) {
+            const start = i;
+            if (text[i] === '-') i++;
+            while (i < len && /[0-9.eE+-]/.test(text[i])) i++;
+            tokens.push({ type: 'num', start, end: i, value: text.slice(start, i) });
+            continue;
+          }
+
+          // Booleans / null
+          if (text.startsWith('true', i) && !/[a-zA-Z0-9_$]/.test(text[i + 4] || '')) {
+            tokens.push({ type: 'bool', start: i, end: i + 4, value: 'true' });
+            i += 4;
+            continue;
+          }
+          if (text.startsWith('false', i) && !/[a-zA-Z0-9_$]/.test(text[i + 5] || '')) {
+            tokens.push({ type: 'bool', start: i, end: i + 5, value: 'false' });
+            i += 5;
+            continue;
+          }
+          if (text.startsWith('null', i) && !/[a-zA-Z0-9_$]/.test(text[i + 4] || '')) {
+            tokens.push({ type: 'null', start: i, end: i + 4, value: 'null' });
+            i += 4;
+            continue;
+          }
+
+          // Punctuation
+          if ('{}[],:'.includes(ch)) {
+            tokens.push({ type: 'punc', start: i, end: i + 1, value: ch });
+            i++;
+            continue;
+          }
+
+          // Fallback character
+          tokens.push({ type: 'plain', start: i, end: i + 1, value: ch });
+          i++;
+        }
+
+        // Helper to render a slice [s, e) with search match highlights
+        function renderSegmentWithMatches(segStart, segEnd, segText, tokenClass) {
+          if (!matches || matches.length === 0) {
+            const inner = escapeHtml(segText);
+            return tokenClass ? `<span class="${tokenClass}">${inner}</span>` : inner;
+          }
+
+          let cursor = segStart;
+          let out = '';
+          for (let m = 0; m < matches.length; m++) {
+            const match = matches[m];
+            if (match.end <= cursor) continue;
+            if (match.start >= segEnd) break;
+
+            const ovStart = Math.max(cursor, match.start);
+            const ovEnd = Math.min(segEnd, match.end);
+
+            if (ovStart > cursor) {
+              const pre = escapeHtml(text.slice(cursor, ovStart));
+              out += tokenClass ? `<span class="${tokenClass}">${pre}</span>` : pre;
+            }
+
+            const hit = escapeHtml(text.slice(ovStart, ovEnd));
+            const hitWrapped = `<mark class="tok-match text-ide-text">${hit}</mark>`;
+            out += tokenClass ? `<span class="${tokenClass}">${hitWrapped}</span>` : hitWrapped;
+            cursor = ovEnd;
+          }
+
+          if (cursor < segEnd) {
+            const tail = escapeHtml(text.slice(cursor, segEnd));
+            out += tokenClass ? `<span class="${tokenClass}">${tail}</span>` : tail;
+          }
+          return out;
+        }
+
+        const clsMap = {
+          key: 'tok-key',
+          str: 'tok-str',
+          num: 'tok-num',
+          bool: 'tok-bool',
+          null: 'tok-null',
+          punc: 'tok-punc',
+          plain: ''
+        };
+
+        // Build line-by-line HTML so error line gets subtle underline/tint
+        let html = '';
+        let currentLine = 1;
+        let lineBuffer = '';
+
+        function flushLine(lineNum, contentHtml) {
+          if (errorLine && lineNum === errorLine) {
+            return `<span class="inline-block min-w-full tok-error-line">${contentHtml}</span>\n`;
+          }
+          return contentHtml + '\n';
+        }
+
+        for (const tok of tokens) {
+          const parts = tok.value.split('\n');
+          let pos = tok.start;
+          for (let p = 0; p < parts.length; p++) {
+            const partText = parts[p];
+            const partStart = pos;
+            const partEnd = pos + partText.length;
+            lineBuffer += renderSegmentWithMatches(partStart, partEnd, partText, clsMap[tok.type]);
+            pos = partEnd;
+
+            if (p < parts.length - 1) {
+              html += flushLine(currentLine, lineBuffer);
+              currentLine++;
+              lineBuffer = '';
+              pos += 1; // account for '\n'
+            }
+          }
+        }
+        // Final line (without adding an extra trailing newline if raw doesn't end with one)
+        if (errorLine && currentLine === errorLine) {
+          html += `<span class="inline-block min-w-full tok-error-line">${lineBuffer}</span>`;
+        } else {
+          html += lineBuffer;
+        }
+
+        // Trailing newline ensures textarea & pre height match when text ends with '\n'
+        if (text.endsWith('\n')) {
+          html += ' ';
+        }
+
+        return html;
+      }
+
+      // =========================================================================
+      // SEARCH / FIND ENGINE
+      // =========================================================================
+      function updateSearchMatches() {
+        const doc = getActiveDoc();
+        const query = state.searchQuery;
+        state.searchMatches = [];
+        state.searchMatchIndex = -1;
+
+        if (!query) {
+          dom.searchCount.textContent = '0/0';
+          return;
+        }
+
+        const hay = doc.content.toLowerCase();
+        const needle = query.toLowerCase();
+        let idx = 0;
+        while (idx <= hay.length - needle.length) {
+          const found = hay.indexOf(needle, idx);
+          if (found === -1) break;
+          const lc = indexToLineCol(doc.content, found);
+          state.searchMatches.push({
+            start: found,
+            end: found + needle.length,
+            line: lc.line
+          });
+          idx = found + Math.max(1, needle.length);
+        }
+
+        if (state.searchMatches.length > 0) {
+          state.searchMatchIndex = 0;
+          dom.searchCount.textContent = `1/${state.searchMatches.length}`;
+        } else {
+          dom.searchCount.textContent = '0/0';
+        }
+      }
+
+      function jumpToSearchMatch(step = 0) {
+        if (state.searchMatches.length === 0) return;
+        if (step !== 0) {
+          state.searchMatchIndex =
+            (state.searchMatchIndex + step + state.searchMatches.length) % state.searchMatches.length;
+        }
+        const match = state.searchMatches[state.searchMatchIndex];
+        dom.searchCount.textContent = `${state.searchMatchIndex + 1}/${state.searchMatches.length}`;
+        focusCodeAt(match.start, match.end);
+      }
+
+      function openSearch() {
+        state.searchOpen = true;
+        dom.searchBar.classList.remove('hidden');
+        dom.searchInput.focus();
+        dom.searchInput.select();
+        updateSearchMatches();
+        renderEditor();
+      }
+
+      function closeSearch() {
+        state.searchOpen = false;
+        dom.searchBar.classList.add('hidden');
+        state.searchQuery = '';
+        state.searchInput.value = '';
+        state.searchMatches = [];
+        state.searchMatchIndex = -1;
+        renderEditor();
+        dom.codeTextarea.focus();
+      }
+
+      // =========================================================================
+      // HISTORY (UNDO / REDO) & MUTATIONS
+      // =========================================================================
+      function commitContentChange(doc, newContent, recordHistory = true) {
+        if (newContent === doc.content) return;
+        doc.content = newContent;
+        if (recordHistory) {
+          // Truncate redo branch
+          doc.history = doc.history.slice(0, doc.historyIndex + 1);
+          doc.history.push(newContent);
+          if (doc.history.length > 100) {
+            doc.history.shift();
+          }
+          doc.historyIndex = doc.history.length - 1;
+        }
+        validateAndParse(doc);
+        if (state.searchOpen && state.searchQuery) {
+          updateSearchMatches();
+        }
+        renderAll();
+      }
+
+      function undo() {
+        const doc = getActiveDoc();
+        if (doc.historyIndex > 0) {
+          doc.historyIndex--;
+          doc.content = doc.history[doc.historyIndex];
+          validateAndParse(doc);
+          if (state.searchOpen && state.searchQuery) updateSearchMatches();
+          renderAll();
+        }
+      }
+
+      function redo() {
+        const doc = getActiveDoc();
+        if (doc.historyIndex < doc.history.length - 1) {
+          doc.historyIndex++;
+          doc.content = doc.history[doc.historyIndex];
+          validateAndParse(doc);
+          if (state.searchOpen && state.searchQuery) updateSearchMatches();
+          renderAll();
+        }
+      }
+
+      function formatCurrentDoc() {
+        const doc = getActiveDoc();
+        try {
+          const parsed = JSON.parse(doc.content);
+          const formatted = JSON.stringify(parsed, null, state.indentSize);
+          commitContentChange(doc, formatted, true);
+          showMessage(`Formatted with ${state.indentSize}-space indentation.`);
+        } catch (err) {
+          validateAndParse(doc);
+          renderAll();
+          jumpToValidationError();
+          showMessage(`Cannot format: ${state.validation.error?.message || 'Invalid JSON'}`, true);
+        }
+      }
+
+      function minifyCurrentDoc() {
+        const doc = getActiveDoc();
+        try {
+          const parsed = JSON.parse(doc.content);
+          const minified = JSON.stringify(parsed);
+          commitContentChange(doc, minified, true);
+          showMessage('Minified JSON to single line.');
+        } catch (err) {
+          validateAndParse(doc);
+          renderAll();
+          jumpToValidationError();
+          showMessage(`Cannot minify: ${state.validation.error?.message || 'Invalid JSON'}`, true);
+        }
+      }
+
+      function focusCodeAt(startIdx, endIdx = null) {
+        const doc = getActiveDoc();
+        // Ensure code pane is visible
+        if (state.viewMode === 'tree') {
+          setViewMode('split');
+        }
+        const end = endIdx !== null ? endIdx : startIdx;
+        doc.cursorPos = startIdx;
+        dom.codeTextarea.focus();
+        dom.codeTextarea.setSelectionRange(startIdx, end);
+
+        const lc = indexToLineCol(doc.content, startIdx);
+        const targetScrollTop = Math.max(0, (lc.line - 4) * 20);
+        dom.codeTextarea.scrollTop = targetScrollTop;
+        dom.highlightLayer.scrollTop = targetScrollTop;
+        dom.lineNumbers.scrollTop = targetScrollTop;
+        doc.scrollTop = targetScrollTop;
+        renderCursorAndMetrics();
+      }
+
+      function jumpToValidationError() {
+        const doc = getActiveDoc();
+        if (!state.validation.valid && state.validation.error) {
+          const idx = state.validation.error.index ?? lineColToIndex(
+            doc.content,
+            state.validation.error.line,
+            state.validation.error.col
+          );
+          focusCodeAt(idx);
+          showMessage(
+            `Error at Ln ${state.validation.error.line}, Col ${state.validation.error.col}: ${state.validation.error.message}`,
+            true
+          );
+        } else {
+          showMessage('JSON is valid — no syntax errors found.');
+        }
+      }
+
+      // =========================================================================
+      // TREE PATH & STRUCTURAL MUTATIONS
+      // =========================================================================
+      function getValueType(val) {
+        if (val === null) return 'null';
+        if (Array.isArray(val)) return 'array';
+        return typeof val; // 'object' | 'string' | 'number' | 'boolean'
+      }
+
+      function formatKeySegment(key) {
+        if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)) {
+          return '.' + key;
+        }
+        return '[' + JSON.stringify(key) + ']';
+      }
+
+      function childPath(parentPath, keyOrIndex, isArray) {
+        if (isArray) {
+          return `${parentPath}[${keyOrIndex}]`;
+        }
+        return `${parentPath}${formatKeySegment(String(keyOrIndex))}`;
+      }
+
+      // Parse a JSONPath like $.service.endpoints[0].url into segments [{ kind: 'prop'|'index', key }]
+      function parseJsonPath(pathStr) {
+        if (!pathStr || pathStr === '$') return [];
+        const segments = [];
+        let i = 1; // skip '$'
+        while (i < pathStr.length) {
+          if (pathStr[i] === '.') {
+            i++;
+            let start = i;
+            while (i < pathStr.length && pathStr[i] !== '.' && pathStr[i] !== '[') {
+              i++;
+            }
+            segments.push({ kind: 'prop', key: pathStr.slice(start, i) });
+          } else if (pathStr[i] === '[') {
+            i++;
+            if (pathStr[i] === '"') {
+              // Quoted property key inside brackets
+              let key = '';
+              i++;
+              while (i < pathStr.length && pathStr[i] !== '"') {
+                if (pathStr[i] === '\\' && i + 1 < pathStr.length) {
+                  i++;
+                }
+                key += pathStr[i];
+                i++;
+              }
+              if (pathStr[i] === '"') i++;
+              if (pathStr[i] === ']') i++;
+              segments.push({ kind: 'prop', key });
+            } else {
+              // Array index
+              let start = i;
+              while (i < pathStr.length && pathStr[i] !== ']') i++;
+              const idx = parseInt(pathStr.slice(start, i), 10);
+              if (pathStr[i] === ']') i++;
+              segments.push({ kind: 'index', key: idx });
+            }
+          } else {
+            i++;
+          }
+        }
+        return segments;
+      }
+
+      function getAtPath(root, pathStr) {
+        const segs = parseJsonPath(pathStr);
+        let curr = root;
+        for (const seg of segs) {
+          if (curr === null || typeof curr !== 'object') return { found: false, value: undefined };
+          if (seg.kind === 'index') {
+            if (!Array.isArray(curr) || seg.key < 0 || seg.key >= curr.length) {
+              return { found: false, value: undefined };
+            }
+            curr = curr[seg.key];
+          } else {
+            if (Array.isArray(curr) || !Object.prototype.hasOwnProperty.call(curr, seg.key)) {
+              return { found: false, value: undefined };
+            }
+            curr = curr[seg.key];
+          }
+        }
+        return { found: true, value: curr };
+      }
+
+      function mutateAtPath(root, pathStr, mutatorFn) {
+        const segs = parseJsonPath(pathStr);
+        if (segs.length === 0) {
+          return mutatorFn(null, null, root);
+        }
+        let parent = root;
+        for (let i = 0; i < segs.length - 1; i++) {
+          const seg = segs[i];
+          parent = parent[seg.key];
+        }
+        const last = segs[segs.length - 1];
+        return mutatorFn(parent, last.key, parent[last.key]);
+      }
+
+      function applyTreeMutation(mutatorFn, nextSelectedPath = null) {
+        const doc = getActiveDoc();
+        if (!state.validation.valid) {
+          showMessage('Cannot edit tree while raw JSON has syntax errors.', true);
+          return;
+        }
+        try {
+          const clone = JSON.parse(doc.content);
+          const updatedRoot = mutateAtPath(clone, doc.selectedPath, mutatorFn);
+          const finalRoot = updatedRoot !== undefined ? updatedRoot : clone;
+          const serialized = JSON.stringify(finalRoot, null, state.indentSize);
+          if (nextSelectedPath) {
+            doc.selectedPath = nextSelectedPath;
+          }
+          commitContentChange(doc, serialized, true);
+        } catch (err) {
+          showMessage(`Tree update failed: ${err.message}`, true);
+        }
+      }
+
+      // =========================================================================
+      // RENDERING: TABS, VIEW MODE, EDITOR, TREE, INSPECTOR, STATUS BAR
+      // =========================================================================
+      function renderTabs() {
+        dom.tabBar.innerHTML = '';
+        state.docs.forEach((doc, idx) => {
+          const isActive = doc.id === state.activeDocId;
+          const tab = document.createElement('div');
+          tab.setAttribute('role', 'tab');
+          tab.setAttribute('aria-selected', String(isActive));
+          tab.className = `group h-6 px-2.5 rounded border text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition-colors ${
+            isActive
+              ? 'bg-ide-elevated border-ide-border text-ide-text'
+              : 'bg-ide-surface/60 border-transparent text-ide-muted hover:text-ide-text hover:bg-ide-surface'
+          }`;
+
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = doc.title;
+          nameSpan.className = 'truncate max-w-[120px]';
+          nameSpan.addEventListener('click', () => {
+            switchToDoc(doc.id);
+          });
+
+          tab.appendChild(nameSpan);
+
+          if (state.docs.length > 1) {
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.title = `Close ${doc.title}`;
+            closeBtn.textContent = '×';
+            closeBtn.className = 'text-ide-dim hover:text-ide-text text-xs leading-none px-0.5 cursor-pointer';
+            closeBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              closeDoc(doc.id);
+            });
+            tab.appendChild(closeBtn);
+          }
+
+          dom.tabBar.appendChild(tab);
+        });
+      }
+
+      function switchToDoc(docId) {
+        const current = getActiveDoc();
+        if (current) {
+          current.cursorPos = dom.codeTextarea.selectionStart || 0;
+          current.scrollTop = dom.codeTextarea.scrollTop;
+          current.scrollLeft = dom.codeTextarea.scrollLeft;
+        }
+        state.activeDocId = docId;
+        const next = getActiveDoc();
+        validateAndParse(next);
+        if (state.searchOpen && state.searchQuery) updateSearchMatches();
+        renderAll();
+        dom.codeTextarea.scrollTop = next.scrollTop;
+        dom.codeTextarea.scrollLeft = next.scrollLeft;
+        dom.highlightLayer.scrollTop = next.scrollTop;
+        dom.highlightLayer.scrollLeft = next.scrollLeft;
+        dom.lineNumbers.scrollTop = next.scrollTop;
+      }
+
+      function closeDoc(docId) {
+        if (state.docs.length <= 1) return;
+        const idx = state.docs.findIndex(d => d.id === docId);
+        state.docs = state.docs.filter(d => d.id !== docId);
+        if (state.activeDocId === docId) {
+          const nextDoc = state.docs[Math.max(0, idx - 1)];
+          state.activeDocId = nextDoc.id;
+        }
+        validateAndParse(getActiveDoc());
+        renderAll();
+      }
+
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        dom.viewModeBtns.forEach(btn => {
+          const active = btn.dataset.view === mode;
+          btn.className = `view-mode-btn h-full px-2 rounded-[2px] text-[11px] font-medium transition-colors cursor-pointer ${
+            active
+              ? 'bg-ide-elevated text-ide-text'
+              : 'text-ide-muted hover:text-ide-text'
+          }`;
+        });
+        applyLayoutDimensions();
+      }
+
+      function applyLayoutDimensions() {
+        const isDesktop = window.innerWidth >= 768;
+        if (state.viewMode === 'code') {
+          dom.codePane.classList.remove('hidden');
+          dom.treePane.classList.add('hidden');
+          dom.splitResizer.classList.add('hidden');
+          dom.codePane.style.width = '100%';
+          dom.codePane.style.height = '100%';
+        } else if (state.viewMode === 'tree') {
+          dom.codePane.classList.add('hidden');
+          dom.treePane.classList.remove('hidden');
+          dom.splitResizer.classList.add('hidden');
+          dom.treePane.style.width = '100%';
+          dom.treePane.style.height = '100%';
+        } else {
+          dom.codePane.classList.remove('hidden');
+          dom.treePane.classList.remove('hidden');
+          if (isDesktop) {
+            dom.splitResizer.classList.remove('hidden');
+            const leftPct = Math.round(state.splitRatio * 1000) / 10;
+            const rightPct = Math.round((1 - state.splitRatio) * 1000) / 10;
+            dom.codePane.style.width = `${leftPct}%`;
+            dom.codePane.style.height = '100%';
+            dom.treePane.style.width = `${rightPct}%`;
+            dom.treePane.style.height = '100%';
+          } else {
+            dom.splitResizer.classList.add('hidden');
+            dom.codePane.style.width = '100%';
+            dom.codePane.style.height = '48%';
+            dom.treePane.style.width = '100%';
+            dom.treePane.style.height = '52%';
+          }
+        }
+      }
+
+      function renderEditor() {
+        const doc = getActiveDoc();
+        if (dom.codeTextarea.value !== doc.content) {
+          dom.codeTextarea.value = doc.content;
+        }
+
+        const tabStyle = `${state.indentSize}`;
+        dom.codeTextarea.style.tabSize = tabStyle;
+        dom.codeTextarea.style.mozTabSize = tabStyle;
+        dom.highlightLayer.style.tabSize = tabStyle;
+        dom.highlightLayer.style.mozTabSize = tabStyle;
+
+        const lines = doc.content.split('\n');
+        const errorLine = !state.validation.valid && state.validation.error ? state.validation.error.line : null;
+
+        // Render line numbers
+        let gutterHtml = '';
+        for (let i = 1; i <= lines.length; i++) {
+          const isErr = errorLine === i;
+          gutterHtml += isErr
+            ? `<div class="text-red-400 font-semibold bg-ide-errDim">${i}</div>`
+            : `<div>${i}</div>`;
+        }
+        dom.lineNumbers.innerHTML = gutterHtml;
+
+        // Render syntax + search matches
+        dom.highlightLayer.innerHTML = highlightJsonWithSearch(
+          doc.content,
+          state.searchMatches,
+          errorLine
+        );
+
+        // Undo / Redo button states
+        dom.undoBtn.disabled = doc.historyIndex <= 0;
+        dom.redoBtn.disabled = doc.historyIndex >= doc.history.length - 1;
+        dom.indentToggleBtn.textContent = `${state.indentSize}sp`;
+
+        renderCursorAndMetrics();
+      }
+
+      function renderCursorAndMetrics() {
+        const doc = getActiveDoc();
+        const selStart = dom.codeTextarea.selectionStart ?? doc.cursorPos ?? 0;
+        doc.cursorPos = selStart;
+
+        const lc = indexToLineCol(doc.content, selStart);
+        dom.cursorPosText.textContent = `Ln ${lc.line}, Col ${lc.col}`;
+
+        // Active line highlight offset (10px top padding + (line - 1) * 20px line-height - scrollTop)
+        const topPx = 10 + (lc.line - 1) * 20 - (dom.codeTextarea.scrollTop || 0);
+        dom.activeLineBg.style.top = `${topPx}px`;
+
+        const charCount = doc.content.length;
+        const byteCount = new TextEncoder().encode(doc.content).length;
+        dom.metricsText.textContent = `${charCount.toLocaleString()} chars · ${byteCount.toLocaleString()} B`;
+      }
+
+      function renderTreeAndInspector() {
+        const doc = getActiveDoc();
+        const isValid = state.validation.valid;
+
+        dom.staleWarningBadge.classList.toggle('hidden', isValid || !doc.lastValidData);
+        dom.treeParseErrorBox.classList.toggle('hidden', isValid);
+        if (!isValid && state.validation.error) {
+          dom.treeParseErrorMsg.textContent =
+            `Line ${state.validation.error.line}, Column ${state.validation.error.col} — ${state.validation.error.message}`;
+        }
+
+        const treeRootData = isValid ? doc.lastValidData : doc.lastValidData;
+        dom.treeContainer.innerHTML = '';
+
+        if (!treeRootData && !isValid) {
+          dom.selectedPathCode.textContent = '$';
+          dom.selectedTypeBadge.textContent = 'error';
+          dom.selectedMetaText.textContent = 'no valid AST';
+          dom.nodeControlsRow.innerHTML = '';
+          return;
+        }
+
+        // Verify selectedPath still exists; fallback to '$'
+        const lookup = getAtPath(treeRootData, doc.selectedPath);
+        if (!lookup.found) {
+          doc.selectedPath = '$';
+        }
+
+        // Build flat/nested rows
+        function buildNodeElement(val, pathStr, label, isRoot, isArrayItem, depth) {
+          const wrapper = document.createElement('div');
+          const type = getValueType(val);
+          const isContainer = type === 'object' || type === 'array';
+          const isCollapsed = doc.collapsedPaths.has(pathStr);
+          const isSelected = doc.selectedPath === pathStr;
+
+          const row = document.createElement('div');
+          row.className = `tree-row flex items-center gap-1 pr-2 rounded-[2px] cursor-pointer ${
+            isSelected ? 'selected' : ''
+          }`;
+          row.style.paddingLeft = `${depth * 14 + 4}px`;
+
+          // Expand/collapse twisty
+          if (isContainer) {
+            const twisty = document.createElement('button');
+            twisty.type = 'button';
+            twisty.tabIndex = -1;
+            twisty.className = 'w-4 h-4 flex items-center justify-center text-[10px] text-ide-muted hover:text-ide-text shrink-0 cursor-pointer';
+            twisty.textContent = isCollapsed ? '▸' : '▾';
+            twisty.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (doc.collapsedPaths.has(pathStr)) {
+                doc.collapsedPaths.delete(pathStr);
+              } else {
+                doc.collapsedPaths.add(pathStr);
+              }
+              renderTreeAndInspector();
+            });
+            row.appendChild(twisty);
+          } else {
+            const spacer = document.createElement('span');
+            spacer.className = 'w-4 h-4 shrink-0';
+            row.appendChild(spacer);
+          }
+
+          // Label (Root '$', array index '[0]', or object key '"name"')
+          if (isRoot) {
+            const rootSpan = document.createElement('span');
+            rootSpan.textContent = '$';
+            rootSpan.className = 'text-ide-muted font-semibold';
+            row.appendChild(rootSpan);
+          } else if (isArrayItem) {
+            const idxSpan = document.createElement('span');
+            idxSpan.textContent = `[${label}]`;
+            idxSpan.className = 'text-ide-dim';
+            row.appendChild(idxSpan);
+          } else {
+            const keySpan = document.createElement('span');
+            keySpan.textContent = JSON.stringify(label);
+            keySpan.className = 'tok-key';
+            row.appendChild(keySpan);
+          }
+
+          const colon = document.createElement('span');
+          colon.textContent = ':';
+          colon.className = 'tok-punc mr-1';
+          row.appendChild(colon);
+
+          // Value preview
+          if (type === 'object') {
+            const count = Object.keys(val).length;
+            const brace = document.createElement('span');
+            brace.textContent = isCollapsed ? `{ … } (${count})` : `{${count === 0 ? '}' : ''}`;
+            brace.className = 'tok-punc';
+            row.appendChild(brace);
+          } else if (type === 'array') {
+            const len = val.length;
+            const br = document.createElement('span');
+            br.textContent = isCollapsed ? `[ … ] (${len})` : `[${len === 0 ? ']' : ''}`;
+            br.className = 'tok-punc';
+            row.appendChild(br);
+          } else if (type === 'string') {
+            const s = document.createElement('span');
+            const display = val.length > 90 ? val.slice(0, 90) + '…"' : JSON.stringify(val);
+            s.textContent = display;
+            s.className = 'tok-str truncate';
+            row.appendChild(s);
+          } else if (type === 'number') {
+            const n = document.createElement('span');
+            n.textContent = String(val);
+            n.className = 'tok-num';
+            row.appendChild(n);
+          } else if (type === 'boolean') {
+            const b = document.createElement('span');
+            b.textContent = String(val);
+            b.className = 'tok-bool';
+            row.appendChild(b);
+          } else {
+            const nl = document.createElement('span');
+            nl.textContent = 'null';
+            nl.className = 'tok-null';
+            row.appendChild(nl);
+          }
+
+          row.addEventListener('click', () => {
+            doc.selectedPath = pathStr;
+            renderTreeAndInspector();
+          });
+
+          wrapper.appendChild(row);
+
+          // Children
+          if (isContainer && !isCollapsed) {
+            if (type === 'array') {
+              val.forEach((item, idx) => {
+                wrapper.appendChild(
+                  buildNodeElement(item, childPath(pathStr, idx, true), idx, false, true, depth + 1)
+                );
+              });
+              const closeRow = document.createElement('div');
+              closeRow.className = 'tok-punc pr-2';
+              closeRow.style.paddingLeft = `${(depth + 1) * 14 + 20}px`;
+              closeRow.textContent = ']';
+              wrapper.appendChild(closeRow);
+            } else {
+              const keys = Object.keys(val);
+              keys.forEach((k) => {
+                wrapper.appendChild(
+                  buildNodeElement(val[k], childPath(pathStr, k, false), k, false, false, depth + 1)
+                );
+              });
+              const closeRow = document.createElement('div');
+              closeRow.className = 'tok-punc pr-2';
+              closeRow.style.paddingLeft = `${(depth + 1) * 14 + 20}px`;
+              closeRow.textContent = '}';
+              wrapper.appendChild(closeRow);
+            }
+          }
+
+          return wrapper;
+        }
+
+        dom.treeContainer.appendChild(
+          buildNodeElement(treeRootData, '$', '$', true, false, 0)
+        );
+
+        renderInspectorPanel(treeRootData, doc);
+      }
+
+      function renderInspectorPanel(rootData, doc) {
+        const lookup = getAtPath(rootData, doc.selectedPath);
+        const val = lookup.found ? lookup.value : rootData;
+        const type = getValueType(val);
+        const isRoot = doc.selectedPath === '$';
+        const segs = parseJsonPath(doc.selectedPath);
+        const parentSeg = segs.length > 0 ? segs[segs.length - 1] : null;
+        const parentPath = segs.length > 1
+          ? doc.selectedPath.slice(0, doc.selectedPath.lastIndexOf(parentSeg.kind === 'index' ? '[' : '.'))
+          : '$';
+        const parentLookup = !isRoot ? getAtPath(rootData, parentPath) : { found: false, value: null };
+        const parentIsArray = parentLookup.found && Array.isArray(parentLookup.value);
+
+        dom.selectedPathCode.textContent = doc.selectedPath;
+        dom.selectedTypeBadge.textContent = type;
+
+        if (type === 'object') {
+          const kLen = Object.keys(val).length;
+          dom.selectedMetaText.textContent = `${kLen} ${kLen === 1 ? 'key' : 'keys'}`;
+        } else if (type === 'array') {
+          dom.selectedMetaText.textContent = `${val.length} ${val.length === 1 ? 'item' : 'items'}`;
+        } else if (type === 'string') {
+          const bytes = new TextEncoder().encode(val).length;
+          dom.selectedMetaText.textContent = `${val.length} chars · ${bytes} B`;
+        } else {
+          dom.selectedMetaText.textContent = `${String(val).length} chars`;
+        }
+
+        // Populate controls row
+        dom.nodeControlsRow.innerHTML = '';
+        const canMutate = state.validation.valid;
+
+        // 1. Primitive inline editor
+        if (!isRoot && (type === 'string' || type === 'number' || type === 'boolean' || type === 'null')) {
+          if (type === 'boolean') {
+            const sel = document.createElement('select');
+            sel.disabled = !canMutate;
+            sel.className = 'h-6 px-2 rounded bg-ide-bg border border-ide-border text-[11px] tabular-mono text-ide-text focus:outline-none focus:border-ide-accent';
+            ['true', 'false'].forEach(optVal => {
+              const opt = document.createElement('option');
+              opt.value = optVal;
+              opt.textContent = optVal;
+              opt.selected = String(val) === optVal;
+              sel.appendChild(opt);
+            });
+            sel.addEventListener('change', () => {
+              const boolVal = sel.value === 'true';
+              applyTreeMutation(() => boolVal);
+            });
+            dom.nodeControlsRow.appendChild(sel);
+          } else if (type === 'null') {
+            const nullBtn = document.createElement('button');
+            nullBtn.type = 'button';
+            nullBtn.disabled = !canMutate;
+            nullBtn.textContent = 'Set String ""';
+            nullBtn.className = 'h-6 px-2 rounded border border-ide-border bg-ide-panel hover:bg-ide-elevated disabled:opacity-40 text-[11px] text-ide-text cursor-pointer';
+            nullBtn.addEventListener('click', () => applyTreeMutation(() => ''));
+            dom.nodeControlsRow.appendChild(nullBtn);
+
+            const numBtn = document.createElement('button');
+            numBtn.type = 'button';
+            numBtn.disabled = !canMutate;
+            numBtn.textContent = 'Set 0';
+            numBtn.className = 'h-6 px-2 rounded border border-ide-border bg-ide-panel hover:bg-ide-elevated disabled:opacity-40 text-[11px] text-ide-text cursor-pointer';
+            numBtn.addEventListener('click', () => applyTreeMutation(() => 0));
+            dom.nodeControlsRow.appendChild(numBtn);
+          } else {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.disabled = !canMutate;
+            input.value = type === 'string' ? val : String(val);
+            input.placeholder = type === 'number' ? 'Numeric value' : 'String value';
+            input.className = 'h-6 flex-1 min-w-[140px] px-2 rounded bg-ide-bg border border-ide-border focus:border-ide-accent focus:outline-none text-[11px] tabular-mono text-ide-text';
+
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'button';
+            saveBtn.disabled = !canMutate;
+            saveBtn.textContent = 'Apply';
+            saveBtn.className = 'h-6 px-2.5 rounded border border-ide-accent/50 bg-ide-accentDim hover:bg-ide-accent/25 disabled:opacity-40 text-[11px] font-medium text-blue-200 cursor-pointer';
+
+            const applyValue = () => {
+              if (type === 'number') {
+                const trimmed = input.value.trim();
+                if (trimmed === '' || Number.isNaN(Number(trimmed)) || !Number.isFinite(Number(trimmed))) {
+                  showMessage('Enter a valid finite number.', true);
+                  return;
+                }
+                applyTreeMutation(() => Number(trimmed));
+              } else {
+                applyTreeMutation(() => input.value);
+              }
+            };
+
+            saveBtn.addEventListener('click', applyValue);
+            input.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                applyValue();
+              }
+            });
+
+            dom.nodeControlsRow.appendChild(input);
+            dom.nodeControlsRow.appendChild(saveBtn);
+          }
+        }
+
+        // 2. Add key/value to Object
+        if (type === 'object') {
+          const keyInput = document.createElement('input');
+          keyInput.type = 'text';
+          keyInput.disabled = !canMutate;
+          keyInput.placeholder = 'newKey';
+          keyInput.className = 'h-6 w-28 px-2 rounded bg-ide-bg border border-ide-border focus:border-ide-accent focus:outline-none text-[11px] tabular-mono text-ide-text';
+
+          const valInput = document.createElement('input');
+          valInput.type = 'text';
+          valInput.disabled = !canMutate;
+          valInput.placeholder = 'value (JSON or str)';
+          valInput.className = 'h-6 flex-1 min-w-[110px] px-2 rounded bg-ide-bg border border-ide-border focus:border-ide-accent focus:outline-none text-[11px] tabular-mono text-ide-text';
+
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.disabled = !canMutate;
+          addBtn.textContent = '+ Key';
+          addBtn.className = 'h-6 px-2 rounded border border-ide-border bg-ide-panel hover:bg-ide-elevated disabled:opacity-40 text-[11px] font-medium text-ide-text cursor-pointer';
+
+          const addKeyAction = () => {
+            const k = keyInput.value.trim();
+            if (!k) {
+              showMessage('Key name cannot be empty.', true);
+              return;
+            }
+            const parsedVal = parseLooseJsonLiteral(valInput.value);
+            const targetPath = childPath(doc.selectedPath, k, false);
+            applyTreeMutation((obj) => {
+              obj[k] = parsedVal;
+              return obj;
+            }, targetPath);
+          };
+
+          addBtn.addEventListener('click', addKeyAction);
+          valInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addKeyAction();
+            }
+          });
+
+          dom.nodeControlsRow.appendChild(keyInput);
+          dom.nodeControlsRow.appendChild(valInput);
+          dom.nodeControlsRow.appendChild(addBtn);
+        }
+
+        // 3. Add item to Array
+        if (type === 'array') {
+          const itemInput = document.createElement('input');
+          itemInput.type = 'text';
+          itemInput.disabled = !canMutate;
+          itemInput.placeholder = 'new item (JSON or str)';
+          itemInput.className = 'h-6 flex-1 min-w-[130px] px-2 rounded bg-ide-bg border border-ide-border focus:border-ide-accent focus:outline-none text-[11px] tabular-mono text-ide-text';
+
+          const addItemBtn = document.createElement('button');
+          addItemBtn.type = 'button';
+          addItemBtn.disabled = !canMutate;
+          addItemBtn.textContent = '+ Item';
+          addItemBtn.className = 'h-6 px-2 rounded border border-ide-border bg-ide-panel hover:bg-ide-elevated disabled:opacity-40 text-[11px] font-medium text-ide-text cursor-pointer';
+
+          const addItemAction = () => {
+            const parsedVal = parseLooseJsonLiteral(itemInput.value);
+            const nextIdx = val.length;
+            const targetPath = childPath(doc.selectedPath, nextIdx, true);
+            applyTreeMutation((arr) => {
+              arr.push(parsedVal);
+              return arr;
+            }, targetPath);
+          };
+
+          addItemBtn.addEventListener('click', addItemAction);
+          itemInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addItemAction();
+            }
+          });
+
+          dom.nodeControlsRow.appendChild(itemInput);
+          dom.nodeControlsRow.appendChild(addItemBtn);
+        }
+
+        // 4. Delete non-root node
+        if (!isRoot && parentSeg) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.disabled = !canMutate;
+          delBtn.textContent = 'Delete';
+          delBtn.className = 'h-6 px-2 rounded border border-red-500/35 bg-ide-errDim hover:bg-red-500/25 disabled:opacity-40 text-[11px] font-medium text-red-200 cursor-pointer ml-auto';
+          delBtn.addEventListener('click', () => {
+            applyTreeMutation((parent) => {
+              if (parentIsArray && typeof parentSeg.key === 'number') {
+                parent.splice(parentSeg.key, 1);
+              } else if (parent && typeof parent === 'object') {
+                delete parent[parentSeg.key];
+              }
+              return parent;
+            }, parentPath);
+          });
+          dom.nodeControlsRow.appendChild(delBtn);
+        }
+      }
+
+      // Interprets user input in "Add Key/Item" as valid JSON literal (number, bool, null, object, array)
+      // or falls back to a plain string if unquoted text isn't valid JSON.
+      function parseLooseJsonLiteral(rawStr) {
+        const trimmed = rawStr.trim();
+        if (trimmed === '') return '';
+        try {
+          return JSON.parse(trimmed);
+        } catch (_) {
+          return rawStr;
+        }
+      }
+
+      function renderStatusBar() {
+        const { valid, error, stats } = state.validation;
+        if (valid) {
+          dom.statusDot.className = 'w-2 h-2 rounded-full bg-ide-ok shrink-0';
+          dom.statusValidationText.className = 'text-ide-ok font-medium truncate';
+          dom.statusValidationText.textContent =
+            `Valid JSON · ${stats.keyCount} keys · ${stats.nodeCount} nodes`;
+          dom.parseBadgeMini.className = 'text-[10px] tabular-mono px-1.5 py-0.5 rounded bg-ide-okDim text-ide-ok font-medium';
+          dom.parseBadgeMini.textContent = 'VALID';
+        } else {
+          dom.statusDot.className = 'w-2 h-2 rounded-full bg-ide-err shrink-0';
+          dom.statusValidationText.className = 'text-red-300 font-medium truncate';
+          dom.statusValidationText.textContent =
+            `Invalid JSON (Ln ${error.line}, Col ${error.col}): ${error.message}`;
+          dom.parseBadgeMini.className = 'text-[10px] tabular-mono px-1.5 py-0.5 rounded bg-ide-errDim text-red-300 font-medium';
+          dom.parseBadgeMini.textContent = `ERR L${error.line}:${error.col}`;
+        }
+        dom.indentStatusText.textContent = `Indent: ${state.indentSize} spaces`;
+      }
+
+      function renderAll() {
+        renderTabs();
+        applyLayoutDimensions();
+        renderEditor();
+        renderTreeAndInspector();
+        renderStatusBar();
+      }
+
+      // =========================================================================
+      // EVENT LISTENERS: EDITOR, SCROLL SYNC, KEYBOARD SHORTCUTS, RESIZER
+      // =========================================================================
+      dom.codeTextarea.addEventListener('input', () => {
+        const doc = getActiveDoc();
+        commitContentChange(doc, dom.codeTextarea.value, true);
+      });
+
+      function syncScrollPositions() {
+        const doc = getActiveDoc();
+        const st = dom.codeTextarea.scrollTop;
+        const sl = dom.codeTextarea.scrollLeft;
+        doc.scrollTop = st;
+        doc.scrollLeft = sl;
+        dom.highlightLayer.scrollTop = st;
+        dom.highlightLayer.scrollLeft = sl;
+        dom.lineNumbers.scrollTop = st;
+        renderCursorAndMetrics();
+      }
+
+      dom.codeTextarea.addEventListener('scroll', syncScrollPositions);
+      dom.codeTextarea.addEventListener('click', renderCursorAndMetrics);
+      dom.codeTextarea.addEventListener('keyup', renderCursorAndMetrics);
+
+      // Tab indentation, bracket/quote pairing, and keyboard shortcuts
+      dom.codeTextarea.addEventListener('keydown', (e) => {
+        const doc = getActiveDoc();
+        const ta = dom.codeTextarea;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        const val = ta.value;
+
+        // Global shortcuts inside editor
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+          e.preventDefault();
+          openSearch();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+          return;
+        }
+        if (e.altKey && e.shiftKey && e.key.toLowerCase() === 'f') {
+          e.preventDefault();
+          formatCurrentDoc();
+          return;
+        }
+
+        // Tab / Shift+Tab indentation
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const unit = ' '.repeat(state.indentSize);
+          if (start !== end) {
+            // Indent or outdent selected lines
+            const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            const lineEndIdx = val.indexOf('\n', end);
+            const blockEnd = lineEndIdx === -1 ? val.length : lineEndIdx;
+            const block = val.slice(lineStart, blockEnd);
+            const lines = block.split('\n');
+
+            if (!e.shiftKey) {
+              const indented = lines.map(l => unit + l).join('\n');
+              const nextVal = val.slice(0, lineStart) + indented + val.slice(blockEnd);
+              commitContentChange(doc, nextVal, true);
+              requestAnimationFrame(() => {
+                ta.setSelectionRange(lineStart, lineStart + indented.length);
+              });
+            } else {
+              const outdented = lines.map(l => {
+                const match = l.match(new RegExp(`^ {1,${state.indentSize}}`));
+                return match ? l.slice(match[0].length) : l;
+              }).join('\n');
+              const nextVal = val.slice(0, lineStart) + outdented + val.slice(blockEnd);
+              commitContentChange(doc, nextVal, true);
+              requestAnimationFrame(() => {
+                ta.setSelectionRange(lineStart, lineStart + outdented.length);
+              });
+            }
+          } else {
+            const nextVal = val.slice(0, start) + unit + val.slice(end);
+            commitContentChange(doc, nextVal, true);
+            requestAnimationFrame(() => {
+              ta.setSelectionRange(start + unit.length, start + unit.length);
+            });
+          }
+          return;
+        }
+
+        // Auto-closing brackets and quotes when collapsed selection
+        const pairs = { '{': '}', '[': ']', '"': '"' };
+        if (start === end && Object.prototype.hasOwnProperty.call(pairs, e.key)) {
+          const openCh = e.key;
+          const closeCh = pairs[openCh];
+          // Don't auto-close quote if right after a backslash or inside an identifier
+          if (openCh === '"' && val[start - 1] === '\\') return;
+
+          e.preventDefault();
+          const nextVal = val.slice(0, start) + openCh + closeCh + val.slice(end);
+          commitContentChange(doc, nextVal, true);
+          requestAnimationFrame(() => {
+            ta.setSelectionRange(start + 1, start + 1);
+          });
+          return;
+        }
+
+        // Smart Enter between {} or []
+        if (e.key === 'Enter' && start === end) {
+          const prevChar = val[start - 1];
+          const nextChar = val[start];
+          if ((prevChar === '{' && nextChar === '}') || (prevChar === '[' && nextChar === ']')) {
+            e.preventDefault();
+            const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            const currentIndentMatch = val.slice(lineStart, start).match(/^[ \t]*/);
+            const baseIndent = currentIndentMatch ? currentIndentMatch[0] : '';
+            const innerIndent = baseIndent + ' '.repeat(state.indentSize);
+            const insertion = `\n${innerIndent}\n${baseIndent}`;
+            const nextVal = val.slice(0, start) + insertion + val.slice(end);
+            commitContentChange(doc, nextVal, true);
+            const caretTarget = start + 1 + innerIndent.length;
+            requestAnimationFrame(() => {
+              ta.setSelectionRange(caretTarget, caretTarget);
+            });
+          }
+        }
+      });
+
+      // Global window shortcuts for Find / Undo / Redo
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+          e.preventDefault();
+          openSearch();
+        } else if (e.key === 'Escape' && state.searchOpen) {
+          closeSearch();
+        }
+      });
+
+      // Search bar events
+      dom.toggleSearchBtn.addEventListener('click', () => {
+        if (state.searchOpen) closeSearch();
+        else openSearch();
+      });
+      dom.searchInput.addEventListener('input', () => {
+        state.searchQuery = dom.searchInput.value;
+        updateSearchMatches();
+        renderEditor();
+        if (state.searchMatches.length > 0) {
+          const m = state.searchMatches[0];
+          const lc = indexToLineCol(getActiveDoc().content, m.start);
+          const targetTop = Math.max(0, (lc.line - 4) * 20);
+          dom.codeTextarea.scrollTop = targetTop;
+          syncScrollPositions();
+        }
+      });
+      dom.searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          jumpToSearchMatch(e.shiftKey ? -1 : 1);
+        } else if (e.key === 'Escape') {
+          closeSearch();
+        }
+      });
+      dom.searchNextBtn.addEventListener('click', () => jumpToSearchMatch(1));
+      dom.searchPrevBtn.addEventListener('click', () => jumpToSearchMatch(-1));
+      dom.searchCloseBtn.addEventListener('click', closeSearch);
+
+      // Toolbar actions
+      dom.newTabBtn.addEventListener('click', () => {
+        const num = state.docs.length + 1;
+        const newDoc = createDoc(`untitled-${num}.json`, '{\n  \n}');
+        state.docs.push(newDoc);
+        state.activeDocId = newDoc.id;
+        validateAndParse(newDoc);
+        renderAll();
+        dom.codeTextarea.focus();
+      });
+
+      dom.presetSelect.addEventListener('change', () => {
+        const key = dom.presetSelect.value;
+        if (!key || !Object.prototype.hasOwnProperty.call(PRESETS, key)) return;
+        const doc = getActiveDoc();
+        const nameMap = {
+          config: 'config.json',
+          api: 'payload.json',
+          manifest: 'package.json',
+          blank: 'blank.json'
+        };
+        doc.title = nameMap[key] || doc.title;
+        doc.selectedPath = '$';
+        doc.collapsedPaths.clear();
+        commitContentChange(doc, PRESETS[key], true);
+        dom.presetSelect.value = '';
+        showMessage(`Loaded preset: ${doc.title}`);
+      });
+
+      dom.formatBtn.addEventListener('click', formatCurrentDoc);
+      dom.indentToggleBtn.addEventListener('click', () => {
+        state.indentSize = state.indentSize === 2 ? 4 : 2;
+        renderEditor();
+        renderStatusBar();
+        showMessage(`Indentation set to ${state.indentSize} spaces.`);
+      });
+
+      dom.minifyBtn.addEventListener('click', minifyCurrentDoc);
+
+      dom.validateBtn.addEventListener('click', () => {
+        const doc = getActiveDoc();
+        validateAndParse(doc);
+        renderAll();
+        if (state.validation.valid) {
+          showMessage(
+            `Valid JSON (${state.validation.stats.keyCount} keys, ${state.validation.stats.nodeCount} nodes).`
+          );
+        } else {
+          jumpToValidationError();
+        }
+      });
+
+      dom.undoBtn.addEventListener('click', undo);
+      dom.redoBtn.addEventListener('click', redo);
+
+      dom.copyBtn.addEventListener('click', () => {
+        const doc = getActiveDoc();
+        copyTextToClipboard(doc.content, 'Copied JSON to clipboard.');
+      });
+
+      dom.copyPathBtn.addEventListener('click', () => {
+        copyTextToClipboard(dom.selectedPathCode.textContent, 'Copied JSONPath to clipboard.');
+      });
+
+      function copyTextToClipboard(text, successMsg) {
+        try {
+          const helper = document.createElement('textarea');
+          helper.value = text;
+          helper.style.position = 'fixed';
+          helper.style.opacity = '0';
+          document.body.appendChild(helper);
+          helper.select();
+          document.execCommand('copy');
+          document.body.removeChild(helper);
+          showMessage(successMsg);
+        } catch (_) {
+          showMessage('Unable to copy to clipboard in this environment.', true);
+        }
+      }
+
+      dom.downloadBtn.addEventListener('click', () => {
+        const doc = getActiveDoc();
+        const filename = doc.title.endsWith('.json') ? doc.title : `${doc.title}.json`;
+        const blob = new Blob([doc.content], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showMessage(`Exported ${filename}`);
+      });
+
+      dom.uploadBtn.addEventListener('click', () => {
+        dom.fileInput.value = '';
+        dom.fileInput.click();
+      });
+
+      dom.fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const text = typeof reader.result === 'string' ? reader.result : '';
+          const doc = getActiveDoc();
+          doc.title = file.name;
+          doc.selectedPath = '$';
+          doc.collapsedPaths.clear();
+          commitContentChange(doc, text, true);
+          showMessage(`Imported ${file.name}`);
+        };
+        reader.onerror = () => {
+          showMessage('Failed to read selected file.', true);
+        };
+        reader.readAsText(file);
+      });
+
+      dom.viewModeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          setViewMode(btn.dataset.view);
+        });
+      });
+
+      // Tree expand/collapse all
+      dom.expandAllBtn.addEventListener('click', () => {
+        const doc = getActiveDoc();
+        doc.collapsedPaths.clear();
+        renderTreeAndInspector();
+      });
+
+      dom.collapseAllBtn.addEventListener('click', () => {
+        const doc = getActiveDoc();
+        const root = doc.lastValidData;
+        doc.collapsedPaths.clear();
+        if (root && typeof root === 'object') {
+          function collectCollapsible(v, p) {
+            if (Array.isArray(v)) {
+              if (v.length > 0 && p !== '$') doc.collapsedPaths.add(p);
+              v.forEach((item, i) => collectCollapsible(item, childPath(p, i, true)));
+            } else if (v !== null && typeof v === 'object') {
+              const keys = Object.keys(v);
+              if (keys.length > 0 && p !== '$') doc.collapsedPaths.add(p);
+              keys.forEach(k => collectCollapsible(v[k], childPath(p, k, false)));
+            }
+          }
+          collectCollapsible(root, '$');
+        }
+        renderTreeAndInspector();
+      });
+
+      dom.jumpToErrorBtn.addEventListener('click', jumpToValidationError);
+      dom.statusValidationBtn.addEventListener('click', jumpToValidationError);
+
+      // Resizable split pane drag logic
+      let isDraggingSplit = false;
+      dom.splitResizer.addEventListener('mousedown', (e) => {
+        if (state.viewMode !== 'split' || window.innerWidth < 768) return;
+        isDraggingSplit = true;
+        dom.splitResizer.classList.add('dragging');
+        document.body.style.cursor = 'col-resize';
+        e.preventDefault();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDraggingSplit) return;
+        const rect = dom.workspace.getBoundingClientRect();
+        const relX = e.clientX - rect.left;
+        const ratio = Math.max(0.2, Math.min(0.8, relX / rect.width));
+        state.splitRatio = ratio;
+        applyLayoutDimensions();
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDraggingSplit) return;
+        isDraggingSplit = false;
+        dom.splitResizer.classList.remove('dragging');
+        document.body.style.cursor = '';
+      });
+
+      window.addEventListener('resize', applyLayoutDimensions);
+
+      // =========================================================================
+      // INITIALIZATION
+      // =========================================================================
+      validateAndParse(getActiveDoc());
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
