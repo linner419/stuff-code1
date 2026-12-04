@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checklist — Precision Task Utility</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter & JetBrains Mono for crisp geometric sans and tabular monospace numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            canvas: 'var(--bg-canvas)',
+            surface: 'var(--bg-surface)',
+            elevated: 'var(--bg-elevated)',
+            hover: 'var(--bg-hover)',
+            border: 'var(--border-hairline)',
+            borderStrong: 'var(--border-strong)',
+            ink: 'var(--text-primary)',
+            muted: 'var(--text-secondary)',
+            subtle: 'var(--text-tertiary)',
+            accent: 'var(--accent-primary)',
+            accentMuted: 'var(--accent-muted)',
+            accentInk: 'var(--accent-ink)',
+            danger: '#e5484d',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS — MATTE CHARCOAL/OBSIDIAN & BLUISH-PURPLE ACCENT
+       Matte surfaces, 1px hairline borders, high-contrast periwinkle-indigo.
+       ========================================================================== */
+    :root {
+      --bg-canvas: #0c0c0e;
+      --bg-surface: #131316;
+      --bg-elevated: #1a1a1f;
+      --bg-hover: #202026;
+      --border-hairline: #232329;
+      --border-strong: #34343e;
+      --text-primary: #eceef4;
+      --text-secondary: #8c91a3;
+      --text-tertiary: #575c6e;
+      --accent-primary: #7c7cff; /* Restrained Bluish-Purple / Periwinkle-Indigo */
+      --accent-muted: rgba(124, 124, 255, 0.14);
+      --accent-ink: #a5a8ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Custom Tactile Checkbox SVG Stroke Animation */
+    .checkbox-box {
+      transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
+    }
+
+    .checkbox-btn:active .checkbox-box {
+      transform: scale(0.92);
+    }
+
+    .checkmark-path {
+      stroke-dasharray: 18;
+      stroke-dashoffset: 18;
+      transition: stroke-dashoffset 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .is-completed .checkmark-path {
+      stroke-dashoffset: 0;
+    }
+
+    /* Strikethrough transition */
+    .task-label {
+      position: relative;
+      transition: color 160ms ease;
+    }
+
+    /* Drag and drop visual cues */
+    .task-row.dragging {
+      opacity: 0.45;
+      background-color: var(--bg-elevated);
+    }
+
+    .task-row.drag-over-top {
+      box-shadow: inset 0 2px 0 0 var(--accent-primary);
+    }
+
+    .task-row.drag-over-bottom {
+      box-shadow: inset 0 -2px 0 0 var(--accent-primary);
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-hairline);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-strong);
+    }
+
+    /* Keycap badge styling */
+    kbd {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      line-height: 1;
+      padding: 3px 5px;
+      border-radius: 4px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+    }
+
+    /* Onboarding modal entrance transition */
+    .onboarding-backdrop {
+      transition: opacity 180ms ease;
+    }
+    .onboarding-card {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center px-4 py-8 sm:py-14 selection:bg-accentMuted selection:text-accentInk">
+
+  <!-- Main Utility Container -->
+  <main class="w-full max-w-2xl flex flex-col gap-5">
+
+    <!-- Top Utility Header -->
+    <header class="flex items-center justify-between gap-4 pb-1">
+      <div class="flex items-center gap-3">
+        <!-- Precision Swiss-inspired geometric mark -->
+        <div class="w-7 h-7 rounded-md bg-surface border border-border flex items-center justify-center">
+          <div class="w-2.5 h-2.5 rounded-[2px] bg-accent"></div>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-base font-semibold tracking-tight text-ink">Tasks</h1>
+          <span id="date-display" class="font-mono text-xs text-muted"></span>
+        </div>
+      </div>
+
+      <span class="font-mono text-[11px] text-subtle tracking-wide">LOCAL STORAGE</span>
+    </header>
+
+    <!-- Primary Task Input Surface -->
+    <section class="bg-surface border border-border rounded-lg overflow-hidden transition-colors focus-within:border-borderStrong">
+      <form id="new-task-form" class="flex flex-col">
+        <div class="flex items-center px-3.5 py-3 gap-3">
+          <!-- Static plus glyph -->
+          <svg class="w-4 h-4 text-muted shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M8 3.25v9.5M3.25 8h9.5" stroke-linecap="round"/>
+          </svg>
+
+          <input
+            id="task-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Add a task..."
+            aria-label="New task description"
+            class="w-full bg-transparent text-sm text-ink placeholder:text-subtle focus:outline-none"
+          />
+
+          <div class="hidden sm:flex items-center gap-1 shrink-0">
+            <kbd>/</kbd>
+          </div>
+        </div>
+
+        <!-- Subtle Metadata & Submission Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 bg-canvas/40 border-t border-border text-xs">
+          <div class="flex items-center gap-2">
+            <!-- Priority Flag Toggle -->
+            <button
+              type="button"
+              id="priority-toggle"
+              aria-pressed="false"
+              class="flex items-center gap-1.5 px-2 py-1 rounded border border-border bg-surface text-muted hover:text-ink hover:border-borderStrong transition-colors">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M3.5 2.5v11M3.5 3h8l-1.5 2.75L11.5 8.5h-8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span id="priority-label">Normal</span>
+            </button>
+
+            <!-- Category Selector -->
+            <div class="relative flex items-center">
+              <select
+                id="category-select"
+                aria-label="Task category"
+                class="appearance-none bg-surface border border-border hover:border-borderStrong text-muted hover:text-ink rounded px-2.5 py-1 pr-6 text-xs focus:outline-none focus:border-borderStrong cursor-pointer transition-colors">
+                <option value="">No tag</option>
+                <option value="Work">Work</option>
+                <option value="Design">Design</option>
+                <option value="Eng">Eng</option>
+                <option value="Personal">Personal</option>
+              </select>
+              <svg class="w-3 h-3 text-muted pointer-events-none absolute right-2" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M3 4.5l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="px-3 py-1 rounded bg-elevated hover:bg-hover border border-border hover:border-borderStrong text-ink font-medium transition-colors flex items-center gap-1.5">
+            <span>Add</span>
+            <span class="font-mono text-[10px] text-muted">↵</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Main Checklist Surface -->
+    <section class="bg-surface border border-border rounded-lg flex flex-col overflow-hidden">
+
+      <!-- Filter Tabs, Search Input & Monospace Counters Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-border bg-canvas/30">
+        <div class="flex items-center gap-1" role="tablist" aria-label="Filter tasks">
+          <button
+            type="button"
+            role="tab"
+            data-filter="all"
+            aria-selected="true"
+            class="filter-tab px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5">
+            <span>All</span>
+            <span id="count-all" class="font-mono text-[11px] px-1.5 py-0.2 rounded bg-elevated text-muted">0</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-filter="active"
+            aria-selected="false"
+            class="filter-tab px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5">
+            <span>Active</span>
+            <span id="count-active" class="font-mono text-[11px] px-1.5 py-0.2 rounded bg-elevated text-muted">0</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-filter="completed"
+            aria-selected="false"
+            class="filter-tab px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5">
+            <span>Completed</span>
+            <span id="count-completed" class="font-mono text-[11px] px-1.5 py-0.2 rounded bg-elevated text-muted">0</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Compact Search Filter -->
+          <div class="relative flex items-center">
+            <svg class="w-3.5 h-3.5 text-subtle pointer-events-none absolute left-2" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="7" cy="7" r="4.5"/>
+              <path d="M10.5 10.5L13.5 13.5" stroke-linecap="round"/>
+            </svg>
+            <input
+              id="search-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Filter..."
+              aria-label="Search tasks"
+              class="w-28 sm:w-36 focus:w-44 transition-all bg-surface border border-border focus:border-borderStrong rounded-md pl-7 pr-2 py-1 text-xs text-ink placeholder:text-subtle focus:outline-none"
+            />
+          </div>
+
+          <!-- Clear Completed Action -->
+          <button
+            type="button"
+            id="clear-completed-btn"
+            class="text-xs text-muted hover:text-ink disabled:opacity-35 disabled:pointer-events-none transition-colors px-2 py-1 rounded hover:bg-hover">
+            Clear completed
+          </button>
+        </div>
+      </div>
+
+      <!-- Task List Container -->
+      <ul id="task-list" class="divide-y divide-border min-h-[220px]" role="list">
+        <!-- Tasks injected dynamically -->
+      </ul>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden py-14 px-4 flex-col items-center justify-center text-center">
+        <div class="w-9 h-9 rounded-lg bg-elevated border border-border flex items-center justify-center mb-3 text-muted">
+          <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M3 8.5l3.2 3.2L13 4.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <p id="empty-title" class="text-sm font-medium text-ink">No tasks in this view</p>
+        <p id="empty-subtitle" class="text-xs text-muted mt-1">Press <kbd>/</kbd> or <kbd>N</kbd> to capture a new item.</p>
+      </div>
+
+      <!-- Footer Status Bar -->
+      <footer class="px-3.5 py-2.5 border-t border-border bg-canvas/30 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+        <div class="flex items-center gap-3">
+          <span id="completion-ratio" class="font-mono">0 / 0 done</span>
+          <span class="hidden sm:inline text-subtle">•</span>
+          <span class="hidden sm:inline">Double-click task to edit</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="hidden sm:inline-flex items-center gap-1">Drag or <kbd>Alt</kbd>+<kbd>↑↓</kbd> to reorder</span>
+          <span class="hidden sm:inline text-subtle">•</span>
+          <button
+            type="button"
+            id="replay-guide-btn"
+            class="text-muted hover:text-ink underline underline-offset-2 decoration-borderStrong hover:decoration-ink transition-colors">
+            Replay guide
+          </button>
+        </div>
+      </footer>
+    </section>
+
+  </main>
+
+  <!-- Interactive First-Run Onboarding Overlay (Streamlined 2-Step Walkthrough) -->
+  <div
+    id="onboarding-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="onboarding-title"
+    class="onboarding-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-[2px]">
+    <div class="onboarding-card w-full max-w-lg bg-surface border border-borderStrong rounded-lg overflow-hidden flex flex-col">
+
+      <!-- Modal Top Telemetry Bar -->
+      <div class="flex items-center justify-between px-5 py-3 bg-canvas/60 border-b border-border">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2 h-2 rounded-[2px] bg-accent"></span>
+          <span id="onboarding-step-label" class="font-mono text-[11px] tracking-wider uppercase text-muted">STEP 01 / 02</span>
+        </div>
+        <button
+          type="button"
+          id="onboarding-skip-btn"
+          class="font-mono text-[11px] text-muted hover:text-ink transition-colors">
+          Skip setup
+        </button>
+      </div>
+
+      <!-- Step 01: Interactive Task Capture -->
+      <div id="onboarding-step-1" class="onboarding-step p-6 flex flex-col gap-4">
+        <div>
+          <h2 id="onboarding-title" class="text-base font-semibold tracking-tight text-ink">Capture your first tasks</h2>
+          <p class="text-xs text-muted mt-1.5 leading-relaxed">
+            Your workspace starts clean. Type a real task below and press <kbd>Enter</kbd> to add it directly to your list. Add as many as you need.
+          </p>
+        </div>
+
+        <form id="onboard-task-form" class="flex flex-col gap-2.5 bg-canvas border border-border rounded-md p-3 focus-within:border-borderStrong">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-muted shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M8 3.25v9.5M3.25 8h9.5" stroke-linecap="round"/>
+            </svg>
+            <input
+              id="onboard-task-input"
+              type="text"
+              autocomplete="off"
+              placeholder="e.g., Draft architecture spec..."
+              class="w-full bg-transparent text-sm text-ink placeholder:text-subtle focus:outline-none"
+            />
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-border text-xs">
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="onboard-priority-btn"
+                aria-pressed="false"
+                class="flex items-center gap-1.5 px-2 py-1 rounded border border-border bg-surface text-muted hover:text-ink transition-colors">
+                <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M3.5 2.5v11M3.5 3h8l-1.5 2.75L11.5 8.5h-8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span id="onboard-priority-label">Normal</span>
+              </button>
+
+              <select
+                id="onboard-tag-select"
+                aria-label="Task tag"
+                class="bg-surface border border-border text-muted hover:text-ink rounded px-2 py-1 text-xs focus:outline-none cursor-pointer">
+                <option value="">No tag</option>
+                <option value="Work">Work</option>
+                <option value="Design">Design</option>
+                <option value="Eng">Eng</option>
+                <option value="Personal">Personal</option>
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              class="px-2.5 py-1 rounded bg-elevated hover:bg-hover border border-border hover:border-borderStrong text-ink font-medium transition-colors flex items-center gap-1">
+              <span>Add item</span>
+              <span class="font-mono text-[10px] text-muted">↵</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Live Created Tasks Preview inside Tutorial -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-[11px] font-mono text-muted">
+            <span>CAPTURED ITEMS</span>
+            <span id="onboard-created-count">0 added</span>
+          </div>
+          <ul id="onboard-task-preview" class="max-h-36 overflow-y-auto divide-y divide-border border border-border rounded-md bg-canvas/50">
+            <li id="onboard-preview-empty" class="px-3 py-4 text-center text-xs text-subtle">
+              No tasks added yet — add at least one above to continue.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Step 02: Tactile Controls & Keyboard Ergonomics -->
+      <div id="onboarding-step-2" class="onboarding-step hidden p-6 flex-col gap-5">
+        <div>
+          <h2 class="text-base font-semibold tracking-tight text-ink">Tactile controls &amp; shortcuts</h2>
+          <p class="text-xs text-muted mt-1.5 leading-relaxed">
+            Everything is designed for rapid keyboard and pointer manipulation. Test checking off an item or review the keybindings below.
+          </p>
+        </div>
+
+        <!-- Interactive Sandbox Row -->
+        <div class="border border-border rounded-md bg-canvas p-3 flex flex-col gap-2">
+          <span class="font-mono text-[10px] uppercase tracking-wider text-muted">Interactive Check — Click box to test</span>
+          <div id="onboard-sandbox-row" class="flex items-center justify-between gap-3 py-1.5 px-2 rounded bg-surface border border-border">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                id="onboard-sandbox-check"
+                aria-pressed="false"
+                class="checkbox-btn shrink-0 flex items-center justify-center p-0.5 focus:outline-none">
+                <span id="onboard-sandbox-box" class="checkbox-box w-[18px] h-[18px] rounded-[5px] border bg-canvas border-borderStrong text-transparent flex items-center justify-center">
+                  <svg class="w-3 h-3" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.1">
+                    <path class="checkmark-path" d="M2.8 7.3L5.6 10.1L11.2 4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+              </button>
+              <span id="onboard-sandbox-label" class="text-sm text-ink truncate">Complete initial workspace setup</span>
+            </div>
+            <span class="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded bg-elevated border border-border text-muted shrink-0">Guide</span>
+          </div>
+        </div>
+
+        <!-- Reference Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <div class="flex items-center justify-between px-3 py-2 rounded border border-border bg-canvas/50">
+            <span class="text-muted">Quick capture</span>
+            <span class="flex items-center gap-1"><kbd>/</kbd> <span class="text-subtle">or</span> <kbd>N</kbd></span>
+          </div>
+          <div class="flex items-center justify-between px-3 py-2 rounded border border-border bg-canvas/50">
+            <span class="text-muted">Inline edit</span>
+            <span class="font-mono text-[11px] text-ink">Double-click</span>
+          </div>
+          <div class="flex items-center justify-between px-3 py-2 rounded border border-border bg-canvas/50">
+            <span class="text-muted">Reorder rows</span>
+            <span class="flex items-center gap-1"><kbd>Alt</kbd>+<kbd>↑↓</kbd></span>
+          </div>
+          <div class="flex items-center justify-between px-3 py-2 rounded border border-border bg-canvas/50">
+            <span class="text-muted">Toggle focused</span>
+            <kbd>Space</kbd>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer Navigation -->
+      <div class="flex items-center justify-between px-5 py-3.5 bg-canvas/60 border-t border-border">
+        <button
+          type="button"
+          id="onboarding-back-btn"
+          class="invisible px-3 py-1.5 rounded border border-border bg-surface hover:bg-hover text-xs font-medium text-muted hover:text-ink transition-colors">
+          Back
+        </button>
+
+        <!-- Step Indicator Dots -->
+        <div class="flex items-center gap-1.5" aria-hidden="true">
+          <span data-step-dot="1" class="w-4 h-1 rounded-full bg-accent transition-all"></span>
+          <span data-step-dot="2" class="w-1.5 h-1 rounded-full bg-borderStrong transition-all"></span>
+        </div>
+
+        <button
+          type="button"
+          id="onboarding-next-btn"
+          class="px-3.5 py-1.5 rounded bg-accent text-canvas font-medium text-xs hover:opacity-95 transition-opacity">
+          Continue
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast / Status Notification (Non-intrusive bottom bar) -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none transition-all duration-200 bg-elevated border border-borderStrong text-ink text-xs px-3.5 py-2 rounded-md flex items-center gap-2.5">
+    <span id="toast-msg"></span>
+    <button id="toast-undo" type="button" class="hidden text-accentInk font-medium hover:underline">Undo</button>
+  </div>
+
+  <script>
+    /**
+     * Precision Dark Checklist Utility
+     * Architecture: Single source of truth in `state`, persisted to localStorage,
+     * deterministic DOM rendering with event delegation, keyboard-first ergonomics,
+     * and interactive first-run guided onboarding.
+     */
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'precision_checklist_v1';
+      const ONBOARDING_KEY = 'precision_checklist_onboarded_v1';
+
+      // Application State (starts cleanly with zero pre-populated tasks)
+      let state = {
+        tasks: [],
+        filter: 'all', // 'all' | 'active' | 'completed'
+        searchQuery: '',
+        draftPriority: false,
+        editingId: null,
+        lastDeleted: null,
+        onboarding: {
+          active: false,
+          step: 1,
+          draftPriority: false,
+          sandboxChecked: false
+        }
+      };
+
+      // Drag and drop tracking
+      let draggedTaskId = null;
+      let toastTimeout = null;
+
+      // DOM Elements
+      const dom = {
+        dateDisplay: document.getElementById('date-display'),
+        form: document.getElementById('new-task-form'),
+        input: document.getElementById('task-input'),
+        searchInput: document.getElementById('search-input'),
+        priorityToggle: document.getElementById('priority-toggle'),
+        priorityLabel: document.getElementById('priority-label'),
+        categorySelect: document.getElementById('category-select'),
+        filterTabs: document.querySelectorAll('.filter-tab'),
+        countAll: document.getElementById('count-all'),
+        countActive: document.getElementById('count-active'),
+        countCompleted: document.getElementById('count-completed'),
+        clearCompletedBtn: document.getElementById('clear-completed-btn'),
+        taskList: document.getElementById('task-list'),
+        emptyState: document.getElementById('empty-state'),
+        emptyTitle: document.getElementById('empty-title'),
+        emptySubtitle: document.getElementById('empty-subtitle'),
+        completionRatio: document.getElementById('completion-ratio'),
+        replayGuideBtn: document.getElementById('replay-guide-btn'),
+        toast: document.getElementById('toast'),
+        toastMsg: document.getElementById('toast-msg'),
+        toastUndo: document.getElementById('toast-undo'),
+        // Onboarding Elements
+        onboardingModal: document.getElementById('onboarding-modal'),
+        onboardingStepLabel: document.getElementById('onboarding-step-label'),
+        onboardingSkipBtn: document.getElementById('onboarding-skip-btn'),
+        onboardingBackBtn: document.getElementById('onboarding-back-btn'),
+        onboardingNextBtn: document.getElementById('onboarding-next-btn'),
+        onboardingSteps: document.querySelectorAll('.onboarding-step'),
+        onboardStepDots: document.querySelectorAll('[data-step-dot]'),
+        onboardTaskForm: document.getElementById('onboard-task-form'),
+        onboardTaskInput: document.getElementById('onboard-task-input'),
+        onboardPriorityBtn: document.getElementById('onboard-priority-btn'),
+        onboardPriorityLabel: document.getElementById('onboard-priority-label'),
+        onboardTagSelect: document.getElementById('onboard-tag-select'),
+        onboardCreatedCount: document.getElementById('onboard-created-count'),
+        onboardTaskPreview: document.getElementById('onboard-task-preview'),
+        onboardSandboxRow: document.getElementById('onboard-sandbox-row'),
+        onboardSandboxCheck: document.getElementById('onboard-sandbox-check'),
+        onboardSandboxBox: document.getElementById('onboard-sandbox-box'),
+        onboardSandboxLabel: document.getElementById('onboard-sandbox-label')
+      };
+
+      // =========================================================================
+      // INITIALIZATION & PERSISTENCE
+      // =========================================================================
+
+      function init() {
+        renderDate();
+        loadTasks();
+        bindEvents();
+        render();
+        checkFirstRunOnboarding();
+      }
+
+      function renderDate() {
+        const now = new Date();
+        const formatted = now.toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric'
+        });
+        dom.dateDisplay.textContent = formatted;
+      }
+
+      function loadTasks() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw === null) {
+            state.tasks = [];
+            saveTasks();
+          } else {
+            const parsed = JSON.parse(raw);
+            state.tasks = Array.isArray(parsed) ? parsed : [];
+          }
+        } catch (err) {
+          console.error('Failed to read tasks from localStorage:', err);
+          state.tasks = [];
+        }
+      }
+
+      function saveTasks() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
+        } catch (err) {
+          console.error('Failed to save tasks to localStorage:', err);
+        }
+      }
+
+      // =========================================================================
+      // FIRST-RUN INTERACTIVE ONBOARDING TUTORIAL
+      // =========================================================================
+
+      function checkFirstRunOnboarding() {
+        try {
+          const hasOnboarded = localStorage.getItem(ONBOARDING_KEY);
+          if (!hasOnboarded) {
+            openOnboarding(1);
+          }
+        } catch (err) {
+          openOnboarding(1);
+        }
+      }
+
+      function openOnboarding(startStep = 1) {
+        state.onboarding.active = true;
+        state.onboarding.step = startStep;
+        state.onboarding.sandboxChecked = false;
+        updateSandboxUI();
+        renderOnboardingStep();
+
+        dom.onboardingModal.classList.remove('hidden');
+        dom.onboardingModal.classList.add('flex');
+      }
+
+      function completeOnboarding() {
+        state.onboarding.active = false;
+        dom.onboardingModal.classList.add('hidden');
+        dom.onboardingModal.classList.remove('flex');
+
+        try {
+          localStorage.setItem(ONBOARDING_KEY, 'true');
+        } catch (err) {
+          // Ignore storage errors
+        }
+
+        render();
+        // Focus main input if user still has no tasks so they can start immediately
+        if (state.tasks.length === 0) {
+          dom.input.focus();
+        }
+      }
+
+      function renderOnboardingStep() {
+        const step = state.onboarding.step;
+        dom.onboardingStepLabel.textContent = `STEP 0${step} / 02`;
+
+        // Toggle step visibility
+        dom.onboardingSteps.forEach((el, idx) => {
+          if (idx + 1 === step) {
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+          } else {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+          }
+        });
+
+        // Update progress dots
+        dom.onboardStepDots.forEach((dot) => {
+          const dotStep = Number(dot.dataset.stepDot);
+          if (dotStep === step) {
+            dot.classList.add('w-4', 'bg-accent');
+            dot.classList.remove('w-1.5', 'bg-borderStrong');
+          } else {
+            dot.classList.remove('w-4', 'bg-accent');
+            dot.classList.add('w-1.5', 'bg-borderStrong');
+          }
+        });
+
+        // Back button visibility
+        if (step > 1) {
+          dom.onboardingBackBtn.classList.remove('invisible');
+        } else {
+          dom.onboardingBackBtn.classList.add('invisible');
+        }
+
+        // Next button label & gating on Step 1 (require at least 1 created task unless skipped)
+        if (step === 1) {
+          renderOnboardingTaskPreview();
+          dom.onboardingNextBtn.textContent = state.tasks.length > 0 ? 'Continue' : 'Add a task first';
+          if (state.tasks.length === 0) {
+            dom.onboardingNextBtn.disabled = true;
+            dom.onboardingNextBtn.classList.add('opacity-40', 'cursor-not-allowed');
+          } else {
+            dom.onboardingNextBtn.disabled = false;
+            dom.onboardingNextBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+          }
+          setTimeout(() => dom.onboardTaskInput.focus(), 40);
+        } else if (step === 2) {
+          dom.onboardingNextBtn.textContent = 'Enter workspace';
+          dom.onboardingNextBtn.disabled = false;
+          dom.onboardingNextBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+        }
+      }
+
+      function renderOnboardingTaskPreview() {
+        const count = state.tasks.length;
+        dom.onboardCreatedCount.textContent = `${count} ${count === 1 ? 'added' : 'added'}`;
+        dom.onboardTaskPreview.innerHTML = '';
+
+        if (count === 0) {
+          const emptyLi = document.createElement('li');
+          emptyLi.className = 'px-3 py-4 text-center text-xs text-subtle';
+          emptyLi.textContent = 'No tasks added yet — type one above and press Enter.';
+          dom.onboardTaskPreview.appendChild(emptyLi);
+          return;
+        }
+
+        state.tasks.forEach((task) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-2 px-3 py-2 text-xs bg-surface/70';
+
+          const left = document.createElement('div');
+          left.className = 'flex items-center gap-2 min-w-0';
+
+          if (task.priority) {
+            const dot = document.createElement('span');
+            dot.className = 'w-1.5 h-1.5 rounded-full bg-accent shrink-0';
+            left.appendChild(dot);
+          }
+
+          const title = document.createElement('span');
+          title.className = 'text-ink truncate';
+          title.textContent = task.text;
+          left.appendChild(title);
+
+          const right = document.createElement('div');
+          right.className = 'flex items-center gap-2 shrink-0';
+
+          if (task.tag) {
+            const tag = document.createElement('span');
+            tag.className = 'font-mono text-[10px] uppercase px-1.5 py-0.5 rounded bg-elevated border border-border text-muted';
+            tag.textContent = task.tag;
+            right.appendChild(tag);
+          }
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.title = 'Remove item';
+          removeBtn.className = 'text-muted hover:text-danger p-0.5 transition-colors';
+          removeBtn.innerHTML = `
+            <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke-linecap="round"/>
+            </svg>
+          `;
+          removeBtn.addEventListener('click', () => {
+            state.tasks = state.tasks.filter((t) => t.id !== task.id);
+            saveTasks();
+            render();
+            renderOnboardingStep();
+          });
+          right.appendChild(removeBtn);
+
+          li.appendChild(left);
+          li.appendChild(right);
+          dom.onboardTaskPreview.appendChild(li);
+        });
+      }
+
+      function updateSandboxUI() {
+        const checked = state.onboarding.sandboxChecked;
+        dom.onboardSandboxCheck.setAttribute('aria-pressed', checked ? 'true' : 'false');
+        if (checked) {
+          dom.onboardSandboxRow.classList.add('is-completed');
+          dom.onboardSandboxBox.classList.add('bg-accent', 'border-accent', 'text-canvas');
+          dom.onboardSandboxBox.classList.remove('bg-canvas', 'border-borderStrong', 'text-transparent');
+          dom.onboardSandboxLabel.classList.add('line-through', 'text-subtle');
+          dom.onboardSandboxLabel.classList.remove('text-ink');
+        } else {
+          dom.onboardSandboxRow.classList.remove('is-completed');
+          dom.onboardSandboxBox.classList.remove('bg-accent', 'border-accent', 'text-canvas');
+          dom.onboardSandboxBox.classList.add('bg-canvas', 'border-borderStrong', 'text-transparent');
+          dom.onboardSandboxLabel.classList.remove('line-through', 'text-subtle');
+          dom.onboardSandboxLabel.classList.add('text-ink');
+        }
+      }
+
+      // =========================================================================
+      // TASK CRUD OPERATIONS
+      // =========================================================================
+
+      function generateId() {
+        return 'tsk-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 6);
+      }
+
+      function addTask(text, priority, tag) {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+
+        const newTask = {
+          id: generateId(),
+          text: trimmed,
+          completed: false,
+          priority: Boolean(priority),
+          tag: tag || '',
+          createdAt: Date.now()
+        };
+
+        // Prepend new tasks to top of list for immediate visibility
+        state.tasks.unshift(newTask);
+        saveTasks();
+
+        // If user is currently viewing 'completed', switch to 'all' so they see their new item
+        if (state.filter === 'completed') {
+          state.filter = 'all';
+        }
+
+        render();
+      }
+
+      function toggleTask(id) {
+        const task = state.tasks.find((t) => t.id === id);
+        if (!task) return;
+        task.completed = !task.completed;
+        saveTasks();
+        render();
+      }
+
+      function toggleTaskPriority(id) {
+        const task = state.tasks.find((t) => t.id === id);
+        if (!task) return;
+        task.priority = !task.priority;
+        saveTasks();
+        render();
+      }
+
+      function updateTaskText(id, newText) {
+        const trimmed = newText.trim();
+        state.editingId = null;
+
+        if (!trimmed) {
+          deleteTask(id);
+          return;
+        }
+
+        const task = state.tasks.find((t) => t.id === id);
+        if (task && task.text !== trimmed) {
+          task.text = trimmed;
+          saveTasks();
+        }
+        render();
+      }
+
+      function deleteTask(id) {
+        const index = state.tasks.findIndex((t) => t.id === id);
+        if (index === -1) return;
+
+        const [removed] = state.tasks.splice(index, 1);
+        state.lastDeleted = { task: removed, index };
+        saveTasks();
+        render();
+        showToast('Task deleted', true);
+      }
+
+      function undoDelete() {
+        if (!state.lastDeleted) return;
+        const { task, index } = state.lastDeleted;
+        const insertAt = Math.min(index, state.tasks.length);
+        state.tasks.splice(insertAt, 0, task);
+        state.lastDeleted = null;
+        saveTasks();
+        hideToast();
+        render();
+      }
+
+      function clearCompleted() {
+        const completedCount = state.tasks.filter((t) => t.completed).length;
+        if (completedCount === 0) return;
+
+        state.tasks = state.tasks.filter((t) => !t.completed);
+        saveTasks();
+        render();
+        showToast(`Cleared ${completedCount} completed ${completedCount === 1 ? 'item' : 'items'}`, false);
+      }
+
+      function moveTask(fromIndex, toIndex) {
+        if (
+          fromIndex < 0 ||
+          fromIndex >= state.tasks.length ||
+          toIndex < 0 ||
+          toIndex >= state.tasks.length ||
+          fromIndex === toIndex
+        ) {
+          return;
+        }
+        const [movedItem] = state.tasks.splice(fromIndex, 1);
+        state.tasks.splice(toIndex, 0, movedItem);
+        saveTasks();
+        render();
+      }
+
+      // =========================================================================
+      // TOAST NOTIFICATION
+      // =========================================================================
+
+      function showToast(message, allowUndo = false) {
+        clearTimeout(toastTimeout);
+        dom.toastMsg.textContent = message;
+        if (allowUndo) {
+          dom.toastUndo.classList.remove('hidden');
+        } else {
+          dom.toastUndo.classList.add('hidden');
+        }
+
+        dom.toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+        dom.toast.classList.add('opacity-100', 'translate-y-0');
+
+        toastTimeout = setTimeout(() => {
+          hideToast();
+        }, 4200);
+      }
+
+      function hideToast() {
+        dom.toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+        dom.toast.classList.remove('opacity-100', 'translate-y-0');
+      }
+
+      // =========================================================================
+      // RENDERING
+      // =========================================================================
+
+      function getFilteredTasks() {
+        const query = state.searchQuery.trim().toLowerCase();
+        return state.tasks.filter((t) => {
+          if (state.filter === 'active' && t.completed) return false;
+          if (state.filter === 'completed' && !t.completed) return false;
+          if (query) {
+            const matchText = t.text.toLowerCase().includes(query);
+            const matchTag = t.tag && t.tag.toLowerCase().includes(query);
+            if (!matchText && !matchTag) return false;
+          }
+          return true;
+        });
+      }
+
+      function render() {
+        const total = state.tasks.length;
+        const completed = state.tasks.filter((t) => t.completed).length;
+        const active = total - completed;
+
+        // Update monospace counters
+        dom.countAll.textContent = total;
+        dom.countActive.textContent = active;
+        dom.countCompleted.textContent = completed;
+        dom.completionRatio.textContent = `${completed} / ${total} done`;
+
+        // Enable/disable Clear Completed button
+        dom.clearCompletedBtn.disabled = completed === 0;
+
+        // Update filter tab visual active states
+        dom.filterTabs.forEach((tab) => {
+          const isSelected = tab.dataset.filter === state.filter;
+          tab.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          const badge = tab.querySelector('span:last-child');
+          if (isSelected) {
+            tab.classList.add('bg-elevated', 'text-ink');
+            tab.classList.remove('text-muted', 'hover:text-ink');
+            badge.classList.add('text-ink');
+            badge.classList.remove('text-muted');
+          } else {
+            tab.classList.remove('bg-elevated', 'text-ink');
+            tab.classList.add('text-muted', 'hover:text-ink');
+            badge.classList.remove('text-ink');
+            badge.classList.add('text-muted');
+          }
+        });
+
+        // Render task list or empty state
+        const visibleTasks = getFilteredTasks();
+        dom.taskList.innerHTML = '';
+
+        if (visibleTasks.length === 0) {
+          dom.taskList.classList.add('hidden');
+          if (state.searchQuery.trim()) {
+            dom.emptyTitle.textContent = 'No matching tasks';
+            dom.emptySubtitle.textContent = 'Try adjusting your search query or filter tab.';
+          } else if (state.filter === 'completed') {
+            dom.emptyTitle.textContent = 'No completed tasks yet';
+            dom.emptySubtitle.textContent = 'Check off an active item to move it here.';
+          } else if (state.filter === 'active' && total > 0) {
+            dom.emptyTitle.textContent = 'All tasks completed';
+            dom.emptySubtitle.textContent = 'Everything on your list is wrapped up.';
+          } else {
+            dom.emptyTitle.textContent = 'Your checklist is clear';
+            dom.emptySubtitle.innerHTML = 'Press <kbd>/</kbd> or <kbd>N</kbd> to add a task.';
+          }
+          return;
+        }
+
+        dom.emptyState.classList.add('hidden');
+        dom.emptyState.classList.remove('flex');
+        dom.taskList.classList.remove('hidden');
+
+        const fragment = document.createDocumentFragment();
+
+        visibleTasks.forEach((task) => {
+          const li = createTaskElement(task);
+          fragment.appendChild(li);
+        });
+
+        dom.taskList.appendChild(fragment);
+
+        // If an item is currently being edited, focus its input cleanly
+        if (state.editingId) {
+          const editInput = dom.taskList.querySelector(`[data-edit-input="${state.editingId}"]`);
+          if (editInput) {
+            editInput.focus();
+            editInput.setSelectionRange(editInput.value.length, editInput.value.length);
+          }
+        }
+      }
+
+      function createTaskElement(task) {
+        const li = document.createElement('li');
+        li.className = `task-row group flex items-center gap-3 px-3.5 py-3 bg-surface hover:bg-hover/60 transition-colors select-none ${
+          task.completed ? 'is-completed' : ''
+        }`;
+        li.dataset.id = task.id;
+        li.draggable = state.editingId !== task.id;
+        li.tabIndex = 0;
+
+        // 1. Subtle Drag Grip Handle (appears on hover)
+        const grip = document.createElement('div');
+        grip.className =
+          'drag-handle cursor-grab active:cursor-grabbing text-subtle opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0 -ml-1';
+        grip.title = 'Drag to reorder';
+        grip.innerHTML = `
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="currentColor">
+            <circle cx="6" cy="4" r="1.1"/><circle cx="10" cy="4" r="1.1"/>
+            <circle cx="6" cy="8" r="1.1"/><circle cx="10" cy="8" r="1.1"/>
+            <circle cx="6" cy="12" r="1.1"/><circle cx="10" cy="12" r="1.1"/>
+          </svg>
+        `;
+
+        // 2. Custom Tactile Checkbox with Animated SVG Checkmark
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.dataset.action = 'toggle';
+        checkBtn.setAttribute('aria-label', task.completed ? 'Mark as incomplete' : 'Mark as complete');
+        checkBtn.setAttribute('aria-pressed', task.completed ? 'true' : 'false');
+        checkBtn.className = 'checkbox-btn shrink-0 flex items-center justify-center p-0.5 focus:outline-none';
+
+        const boxStyle = task.completed
+          ? 'bg-accent border-accent text-canvas'
+          : 'bg-canvas border-borderStrong group-hover:border-muted text-transparent';
+
+        checkBtn.innerHTML = `
+          <span class="checkbox-box w-[18px] h-[18px] rounded-[5px] border flex items-center justify-center ${boxStyle}">
+            <svg class="w-3 h-3" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path class="checkmark-path" d="M2.8 7.3L5.6 10.1L11.2 4.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        `;
+
+        // 3. Task Content or Inline Edit Field
+        const contentWrapper = document.createElement('div');
+        contentWrapper.className = 'flex-1 min-w-0 flex items-center gap-2.5';
+
+        if (state.editingId === task.id) {
+          const editInput = document.createElement('input');
+          editInput.type = 'text';
+          editInput.value = task.text;
+          editInput.dataset.editInput = task.id;
+          editInput.className =
+            'w-full bg-canvas border border-borderStrong rounded px-2 py-1 text-sm text-ink focus:outline-none focus:border-accent';
+
+          editInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              updateTaskText(task.id, editInput.value);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              state.editingId = null;
+              render();
+            }
+          });
+
+          editInput.addEventListener('blur', () => {
+            if (state.editingId === task.id) {
+              updateTaskText(task.id, editInput.value);
+            }
+          });
+
+          contentWrapper.appendChild(editInput);
+        } else {
+          // Priority Indicator Dot / Flag
+          if (task.priority) {
+            const flagBadge = document.createElement('span');
+            flagBadge.title = 'High priority';
+            flagBadge.className = 'shrink-0 w-1.5 h-1.5 rounded-full bg-accent';
+            contentWrapper.appendChild(flagBadge);
+          }
+
+          const label = document.createElement('span');
+          label.dataset.action = 'edit';
+          label.title = 'Double-click to edit';
+          label.textContent = task.text;
+          label.className = `task-label text-sm truncate cursor-text ${
+            task.completed ? 'line-through text-subtle' : 'text-ink'
+          }`;
+          contentWrapper.appendChild(label);
+        }
+
+        // 4. Right-aligned Metadata & Row Actions
+        const actionsWrapper = document.createElement('div');
+        actionsWrapper.className = 'flex items-center gap-2 shrink-0';
+
+        if (task.tag) {
+          const tagPill = document.createElement('span');
+          tagPill.textContent = task.tag;
+          tagPill.className =
+            'font-mono text-[10px] tracking-wide uppercase px-1.5 py-0.5 rounded bg-elevated border border-border text-muted';
+          actionsWrapper.appendChild(tagPill);
+        }
+
+        // Priority toggle button (visible on hover or when active)
+        const prioBtn = document.createElement('button');
+        prioBtn.type = 'button';
+        prioBtn.dataset.action = 'priority';
+        prioBtn.title = task.priority ? 'Remove priority flag' : 'Flag as priority';
+        prioBtn.className = `p-1 rounded hover:bg-elevated transition-opacity ${
+          task.priority
+            ? 'text-accentInk opacity-100'
+            : 'text-muted hover:text-ink opacity-0 group-hover:opacity-100 focus:opacity-100'
+        }`;
+        prioBtn.innerHTML = `
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="${task.priority ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5">
+            <path d="M3.5 2.5v11M3.5 3h8l-1.5 2.75L11.5 8.5h-8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        `;
+        actionsWrapper.appendChild(prioBtn);
+
+        // Delete button (visible on hover)
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.dataset.action = 'delete';
+        delBtn.title = 'Delete task';
+        delBtn.ariaLabel = 'Delete task';
+        delBtn.className =
+          'p-1 rounded text-muted hover:text-danger hover:bg-elevated opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity';
+        delBtn.innerHTML = `
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke-linecap="round"/>
+          </svg>
+        `;
+        actionsWrapper.appendChild(delBtn);
+
+        li.appendChild(grip);
+        li.appendChild(checkBtn);
+        li.appendChild(contentWrapper);
+        li.appendChild(actionsWrapper);
+
+        return li;
+      }
+
+      // =========================================================================
+      // EVENT LISTENERS (DELEGATED & KEYBOARD)
+      // =========================================================================
+
+      function bindEvents() {
+        // Replay Guide Trigger in Footer
+        dom.replayGuideBtn.addEventListener('click', () => {
+          openOnboarding(1);
+        });
+
+        // Onboarding Priority Toggle
+        dom.onboardPriorityBtn.addEventListener('click', () => {
+          state.onboarding.draftPriority = !state.onboarding.draftPriority;
+          const active = state.onboarding.draftPriority;
+          dom.onboardPriorityBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          if (active) {
+            dom.onboardPriorityBtn.classList.add('border-accent', 'text-accentInk', 'bg-accentMuted');
+            dom.onboardPriorityBtn.classList.remove('border-border', 'text-muted', 'bg-surface');
+            dom.onboardPriorityLabel.textContent = 'Priority';
+          } else {
+            dom.onboardPriorityBtn.classList.remove('border-accent', 'text-accentInk', 'bg-accentMuted');
+            dom.onboardPriorityBtn.classList.add('border-border', 'text-muted', 'bg-surface');
+            dom.onboardPriorityLabel.textContent = 'Normal';
+          }
+          dom.onboardTaskInput.focus();
+        });
+
+        // Onboarding Interactive Task Creation Form
+        dom.onboardTaskForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const text = dom.onboardTaskInput.value;
+          if (!text.trim()) return;
+
+          addTask(text, state.onboarding.draftPriority, dom.onboardTagSelect.value);
+          dom.onboardTaskInput.value = '';
+          renderOnboardingStep();
+          dom.onboardTaskInput.focus();
+        });
+
+        // Onboarding Step 3 Interactive Sandbox Checkbox
+        dom.onboardSandboxCheck.addEventListener('click', () => {
+          state.onboarding.sandboxChecked = !state.onboarding.sandboxChecked;
+          updateSandboxUI();
+        });
+
+        // Onboarding Navigation Buttons
+        dom.onboardingSkipBtn.addEventListener('click', completeOnboarding);
+
+        dom.onboardingBackBtn.addEventListener('click', () => {
+          if (state.onboarding.step > 1) {
+            state.onboarding.step -= 1;
+            renderOnboardingStep();
+          }
+        });
+
+        dom.onboardingNextBtn.addEventListener('click', () => {
+          if (state.onboarding.step === 1 && state.tasks.length === 0) {
+            dom.onboardTaskInput.focus();
+            return;
+          }
+          if (state.onboarding.step < 2) {
+            state.onboarding.step += 1;
+            renderOnboardingStep();
+          } else {
+            completeOnboarding();
+          }
+        });
+
+        // Draft Priority Toggle in Input Bar
+        dom.priorityToggle.addEventListener('click', () => {
+          state.draftPriority = !state.draftPriority;
+          dom.priorityToggle.setAttribute('aria-pressed', state.draftPriority ? 'true' : 'false');
+          if (state.draftPriority) {
+            dom.priorityToggle.classList.add('border-accent', 'text-accentInk', 'bg-accentMuted');
+            dom.priorityToggle.classList.remove('border-border', 'text-muted', 'bg-surface');
+            dom.priorityLabel.textContent = 'Priority';
+          } else {
+            dom.priorityToggle.classList.remove('border-accent', 'text-accentInk', 'bg-accentMuted');
+            dom.priorityToggle.classList.add('border-border', 'text-muted', 'bg-surface');
+            dom.priorityLabel.textContent = 'Normal';
+          }
+          dom.input.focus();
+        });
+
+        // Form Submit (Enter key or Add button)
+        dom.form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const text = dom.input.value;
+          if (!text.trim()) return;
+
+          addTask(text, state.draftPriority, dom.categorySelect.value);
+          dom.input.value = '';
+          dom.input.focus();
+        });
+
+        // Filter Tabs
+        dom.filterTabs.forEach((tab) => {
+          const isSelected = tab.dataset.filter === state.filter;
+          tab.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          const badge = tab.querySelector('span:last-child');
+          if (isSelected) {
+            tab.classList.add('bg-elevated', 'text-ink');
+            tab.classList.remove('text-muted', 'hover:text-ink');
+            badge.classList.add('text-ink');
+            badge.classList.remove('text-muted');
+          } else {
+            tab.classList.remove('bg-elevated', 'text-ink');
+            tab.classList.add('text-muted', 'hover:text-ink');
+            badge.classList.remove('text-ink');
+            badge.classList.add('text-muted');
+          }
+        });
+
+        // Search Filter Input
+        dom.searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          state.editingId = null;
+          render();
+        });
+
+        // Clear Completed
+        dom.clearCompletedBtn.addEventListener('click', clearCompleted);
+
+        // Toast Undo
+        dom.toastUndo.addEventListener('click', undoDelete);
+
+        // Task List Delegated Clicks
+        dom.taskList.addEventListener('click', (e) => {
+          const row = e.target.closest('.task-row');
+          if (!row) return;
+          const id = row.dataset.id;
+
+          const actionEl = e.target.closest('[data-action]');
+          if (!actionEl) return;
+
+          const action = actionEl.dataset.action;
+          if (action === 'toggle') {
+            toggleTask(id);
+          } else if (action === 'priority') {
+            toggleTaskPriority(id);
+          } else if (action === 'delete') {
+            deleteTask(id);
+          }
+        });
+
+        // Double-click to inline edit
+        dom.taskList.addEventListener('dblclick', (e) => {
+          const row = e.target.closest('.task-row');
+          if (!row) return;
+          // Ignore double clicks on buttons
+          if (e.target.closest('button')) return;
+
+          state.editingId = row.dataset.id;
+          render();
+        });
+
+        // Keyboard reordering & actions when a task row is focused
+        dom.taskList.addEventListener('keydown', (e) => {
+          const row = e.target.closest('.task-row');
+          if (!row || state.editingId) return;
+          const id = row.dataset.id;
+          const currentIndex = state.tasks.findIndex((t) => t.id === id);
+
+          if (e.altKey && e.key === 'ArrowUp') {
+            e.preventDefault();
+            moveTask(currentIndex, currentIndex - 1);
+            refocusRow(id);
+          } else if (e.altKey && e.key === 'ArrowDown') {
+            e.preventDefault();
+            moveTask(currentIndex, currentIndex + 1);
+            refocusRow(id);
+          } else if (e.key === ' ' && e.target === row) {
+            e.preventDefault();
+            toggleTask(id);
+            refocusRow(id);
+          } else if (e.key === 'Enter' && e.target === row) {
+            e.preventDefault();
+            state.editingId = id;
+            render();
+          } else if ((e.key === 'Backspace' || e.key === 'Delete') && e.target === row) {
+            e.preventDefault();
+            deleteTask(id);
+          }
+        });
+
+        // Drag and Drop Reordering
+        dom.taskList.addEventListener('dragstart', (e) => {
+          const row = e.target.closest('.task-row');
+          if (!row || state.editingId) {
+            e.preventDefault();
+            return;
+          }
+          draggedTaskId = row.dataset.id;
+          row.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', draggedTaskId);
+        });
+
+        dom.taskList.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          const row = e.target.closest('.task-row');
+          if (!row || row.dataset.id === draggedTaskId) return;
+
+          clearDragIndicators();
+          const rect = row.getBoundingClientRect();
+          const midpoint = rect.top + rect.height / 2;
+          if (e.clientY < midpoint) {
+            row.classList.add('drag-over-top');
+          } else {
+            row.classList.add('drag-over-bottom');
+          }
+        });
+
+        dom.taskList.addEventListener('dragleave', (e) => {
+          const row = e.target.closest('.task-row');
+          if (row) {
+            row.classList.remove('drag-over-top', 'drag-over-bottom');
+          }
+        });
+
+        dom.taskList.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const targetRow = e.target.closest('.task-row');
+          clearDragIndicators();
+
+          if (!targetRow || !draggedTaskId || targetRow.dataset.id === draggedTaskId) {
+            return;
+          }
+
+          const fromIndex = state.tasks.findIndex((t) => t.id === draggedTaskId);
+          let toIndex = state.tasks.findIndex((t) => t.id === targetRow.dataset.id);
+
+          const rect = targetRow.getBoundingClientRect();
+          const insertAfter = e.clientY >= rect.top + rect.height / 2;
+
+          if (fromIndex < toIndex && !insertAfter) {
+            toIndex -= 1;
+          } else if (fromIndex > toIndex && insertAfter) {
+            toIndex += 1;
+          }
+
+          moveTask(fromIndex, toIndex);
+        });
+
+        dom.taskList.addEventListener('dragend', () => {
+          draggedTaskId = null;
+          clearDragIndicators();
+          const draggingEl = dom.taskList.querySelector('.dragging');
+          if (draggingEl) draggingEl.classList.remove('dragging');
+        });
+
+        // Global Keyboard Shortcuts (`/` or `N` to focus task input)
+        document.addEventListener('keydown', (e) => {
+          if (state.onboarding.active) {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              completeOnboarding();
+            }
+            return;
+          }
+
+          const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+          const isTyping = activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
+
+          if (!isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+            if (e.key === '/' || e.key.toLowerCase() === 'n') {
+              e.preventDefault();
+              dom.input.focus();
+            }
+          } else if (e.key === 'Escape' && (document.activeElement === dom.input || document.activeElement === dom.searchInput)) {
+            if (document.activeElement === dom.searchInput && dom.searchInput.value) {
+              dom.searchInput.value = '';
+              state.searchQuery = '';
+              render();
+            }
+            document.activeElement.blur();
+          }
+        });
+      }
+
+      function clearDragIndicators() {
+        dom.taskList.querySelectorAll('.task-row').forEach((el) => {
+          el.classList.remove('drag-over-top', 'drag-over-bottom');
+        });
+      }
+
+      function refocusRow(id) {
+        const el = dom.taskList.querySelector(`.task-row[data-id="${id}"]`);
+        if (el) el.focus();
+      }
+
+      // Boot application
+      init();
+    })();
+  </script>
+</body>
+</html>
