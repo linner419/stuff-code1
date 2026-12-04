@@ -46,7 +46,6 @@
     };
   </script>
   <style>
-    /* Utilitarian IDE styling: crisp borders, tabular numbers, thin scrollbars */
     html, body {
       height: 100%;
       margin: 0;
@@ -62,8 +61,6 @@
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
       font-variant-numeric: tabular-nums;
     }
-
-    /* Custom subtle scrollbars for dense inspection */
     ::-webkit-scrollbar {
       width: 9px;
       height: 9px;
@@ -80,7 +77,6 @@
       background: #364156;
     }
 
-    /* Code editor overlay & textarea exact alignment */
     .editor-layer {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 13px;
@@ -124,7 +120,6 @@
       color: #e2e8f0;
     }
 
-    /* High-contrast syntax tokens */
     .tok-key { color: #7dd3fc; }
     .tok-str { color: #86efac; }
     .tok-num { color: #fbbf24; }
@@ -141,7 +136,7 @@
       border-bottom: 1px dashed #ef4444;
     }
 
-    /* Split divider */
+
     .split-resizer {
       width: 5px;
       margin: 0 -2px;
@@ -168,7 +163,6 @@
       left: 1.5px;
     }
 
-    /* Tree row indentation guide */
     .tree-row:hover {
       background-color: #1a202c;
     }
@@ -180,9 +174,8 @@
 </head>
 <body class="flex flex-col h-screen w-screen overflow-hidden bg-ide-bg text-ide-text select-none">
 
-  <!-- TOP TOOLBAR (~40px compact utilitarian header) -->
   <header class="h-[40px] min-h-[40px] bg-ide-panel border-b border-ide-border px-2.5 flex items-center justify-between gap-2 overflow-x-auto">
-    <!-- Left: Document Tabs + Presets -->
+
     <div class="flex items-center gap-1 min-w-0 shrink-0" role="tablist" aria-label="JSON Documents">
       <div id="tabBar" class="flex items-center gap-1"></div>
       <button
@@ -197,7 +190,7 @@
 
       <div class="h-4 w-[1px] bg-ide-border mx-1"></div>
 
-      <!-- Presets Dropdown -->
+
       <div class="relative">
         <select
           id="presetSelect"
@@ -214,9 +207,8 @@
       </div>
     </div>
 
-    <!-- Center: Primary Actions -->
     <div class="flex items-center gap-1 shrink-0">
-      <!-- Format + Indent Toggle -->
+
       <div class="flex items-center rounded border border-ide-border bg-ide-surface overflow-hidden h-6">
         <button
           id="formatBtn"
@@ -306,7 +298,7 @@
       <input id="fileInput" type="file" accept=".json,application/json,text/plain" class="hidden" />
     </div>
 
-    <!-- Right: View Mode Segmented Control -->
+
     <div class="flex items-center rounded border border-ide-border bg-ide-surface p-0.5 h-6 shrink-0" role="group" aria-label="View Mode">
       <button
         data-view="split"
@@ -332,7 +324,7 @@
     </div>
   </header>
 
-  <!-- Inline Action Feedback Banner (replaces alert()) -->
+
   <div
     id="toastBar"
     class="hidden h-7 px-3 bg-ide-elevated border-b border-ide-border flex items-center justify-between text-xs text-ide-text"
@@ -341,16 +333,16 @@
     <button id="toastClose" type="button" class="text-[11px] text-ide-muted hover:text-ide-text px-1 cursor-pointer">Dismiss</button>
   </div>
 
-  <!-- DUAL-PANE WORKSPACE -->
+
   <main id="workspace" class="flex-1 min-h-0 w-full flex flex-col md:flex-row overflow-hidden bg-ide-bg">
 
-    <!-- LEFT PANE: RAW JSON CODE EDITOR -->
+
     <section
       id="codePane"
       aria-label="Raw JSON Editor"
       class="flex flex-col min-w-0 min-h-[220px] md:min-h-0 h-1/2 md:h-full bg-ide-bg md:w-1/2"
     >
-      <!-- Sub-header & Search Bar -->
+
       <div class="h-8 min-h-[32px] bg-ide-panel border-b border-ide-border px-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <span class="text-[11px] font-semibold uppercase tracking-wider text-ide-muted">Source</span>
@@ -371,7 +363,6 @@
         </div>
       </div>
 
-      <!-- Search / Filter Strip (hidden unless toggled or Ctrl+F) -->
       <div
         id="searchBar"
         class="hidden h-8 min-h-[32px] bg-ide-surface border-b border-ide-border px-2.5 flex items-center gap-1.5"
@@ -409,9 +400,9 @@
         </button>
       </div>
 
-      <!-- Line Numbers + Synchronized Code Surface -->
+
       <div class="relative flex-1 min-h-0 flex overflow-hidden">
-        <!-- Line Numbers Gutter -->
+
         <div
           id="lineNumbers"
           aria-hidden="true"
@@ -420,9 +411,9 @@
           1
         </div>
 
-        <!-- Syntax + Textarea Container -->
+
         <div class="relative flex-1 min-w-0 h-full overflow-hidden bg-ide-bg">
-          <!-- Active Line Background Highlight -->
+
           <div
             id="activeLineBg"
             aria-hidden="true"
@@ -430,10 +421,10 @@
             style="top: 10px;"
           ></div>
 
-          <!-- Syntax Highlighting Layer -->
+
           <pre id="highlightLayer" aria-hidden="true" class="editor-layer"></pre>
 
-          <!-- Editable Textarea -->
+
           <textarea
             id="codeTextarea"
             spellcheck="false"
@@ -447,7 +438,7 @@
       </div>
     </section>
 
-    <!-- RESIZABLE SPLIT HANDLE (Desktop) -->
+
     <div
       id="splitResizer"
       role="separator"
@@ -457,13 +448,13 @@
       class="hidden md:block split-resizer"
     ></div>
 
-    <!-- RIGHT PANE: STRUCTURED TREE & PATH INSPECTOR -->
+
     <section
       id="treePane"
       aria-label="JSON Tree and Path Inspector"
       class="flex flex-col min-w-0 min-h-[240px] md:min-h-0 h-1/2 md:h-full bg-ide-panel md:w-1/2 border-t md:border-t-0 border-ide-border"
     >
-      <!-- Tree Sub-header -->
+
       <div class="h-8 min-h-[32px] bg-ide-panel border-b border-ide-border px-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <span class="text-[11px] font-semibold uppercase tracking-wider text-ide-muted">Tree & Inspector</span>
@@ -492,7 +483,6 @@
         </div>
       </div>
 
-      <!-- Path & Node Inspector Bar -->
       <div id="inspectorBar" class="bg-ide-surface border-b border-ide-border px-2.5 py-2 flex flex-col gap-1.5">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0 flex-1">
@@ -520,13 +510,12 @@
           </div>
         </div>
 
-        <!-- Inline Primitive Editor & Node Mutations -->
+
         <div id="nodeControlsRow" class="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <!-- Dynamically populated based on selected node type -->
+
         </div>
       </div>
 
-      <!-- Parse Error Banner inside Tree Pane when JSON is invalid -->
       <div
         id="treeParseErrorBox"
         class="hidden m-2.5 p-2.5 rounded border border-ide-err/40 bg-ide-errDim text-xs"
@@ -547,16 +536,15 @@
         </p>
       </div>
 
-      <!-- Tree Container -->
+
       <div id="treeContainer" class="flex-1 min-h-0 overflow-auto py-1.5 px-1 tabular-mono text-[12px] leading-[22px]">
-        <!-- Rendered tree nodes -->
+
       </div>
     </section>
   </main>
 
-  <!-- VALIDATION & STATUS BAR (~26px bottom bar) -->
   <footer class="h-[26px] min-h-[26px] bg-ide-panel border-t border-ide-border px-2.5 flex items-center justify-between gap-3 text-[11px] tabular-mono overflow-x-auto">
-    <!-- Left: Live Validation Status (Clickable to jump to error) -->
+
     <div class="flex items-center gap-2 min-w-0">
       <button
         id="statusValidationBtn"
@@ -568,7 +556,7 @@
       </button>
     </div>
 
-    <!-- Right: Cursor, Indent, Metrics -->
+
     <div class="flex items-center gap-3 text-ide-muted shrink-0">
       <span id="cursorPosText" title="Cursor Line and Column">Ln 1, Col 1</span>
       <span class="text-ide-border">|</span>
@@ -583,7 +571,6 @@
       'use strict';
 
       // =========================================================================
-      // PRESET DOCUMENTS
       // =========================================================================
       const PRESETS = {
         config: JSON.stringify({
@@ -2386,7 +2373,7 @@
       window.addEventListener('resize', applyLayoutDimensions);
 
       // =========================================================================
-      // INITIALIZATION
+      // INITialise
       // =========================================================================
       validateAndParse(getActiveDoc());
       renderAll();
