@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Polyglot Studio — Editorial Language Flashcards</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Noto+Serif+JP:wght@500;600&family=Noto+Serif+KR:wght@500;600&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            serif: ['Newsreader', 'Noto Serif JP', 'Noto Serif KR', 'Noto Serif SC', 'Georgia', 'serif'],
+          },
+          colors: {
+            paper: {
+              DEFAULT: '#FAF8F5',
+              dark: '#141312',
+            },
+            stock: {
+              DEFAULT: '#FFFFFF',
+              dark: '#1C1B19',
+            },
+            rule: {
+              DEFAULT: '#E4DFD7',
+              dark: '#2E2C28',
+            },
+            ink: {
+              DEFAULT: '#18181B',
+              muted: '#57534E',
+              dark: '#F3F1EC',
+              darkMuted: '#A8A29E',
+            },
+            cobalt: {
+              DEFAULT: '#1E3A8A',
+              hover: '#172554',
+              soft: '#EFF3FF',
+              darkSoft: '#1A2542',
+              darkText: '#93C5FD',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Restrained 3D index-card flip geometry without bounce or neon effects */
+    .card-perspective {
+      perspective: 1400px;
+    }
+    .card-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.42s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .card-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back {
+      transform: rotateY(180deg);
+    }
+    .is-flipped {
+      transform: rotateY(180deg);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes quietPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .is-speaking {
+      animation: quietPulse 1.1s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-paper text-ink dark:bg-paper-dark dark:text-ink-dark min-h-screen flex flex-col font-sans antialiased selection:bg-cobalt selection:text-white">
+
+  <!-- Quiet Toast Feedback -->
+  <div id="toast-container" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Editorial Bar: Deck Selector, Study Filter & Secondary Actions -->
+  <header class="sticky top-0 z-30 bg-paper/95 dark:bg-paper-dark/95 backdrop-blur-sm border-b border-rule dark:border-rule-dark">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <!-- Brand Mark -->
+        <div class="flex items-baseline gap-2.5 shrink-0">
+          <span class="font-serif text-xl font-semibold tracking-tight text-ink dark:text-ink-dark">Polyglot Studio</span>
+          <span class="hidden sm:inline-block text-[11px] uppercase tracking-[0.14em] text-ink-muted dark:text-ink-darkMuted font-medium">Lexicon &amp; Index</span>
+        </div>
+
+        <!-- Secondary Actions -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="speed-toggle" type="button" title="Toggle speech speed 1.0x / 0.7x" class="px-2.5 py-1.5 rounded-lg text-xs font-medium tabular-nums bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark text-ink dark:text-ink-dark hover:border-ink-muted/60 transition">
+            Speed <span id="speed-label" class="font-semibold text-cobalt dark:text-cobalt-darkText">1.0×</span>
+          </button>
+
+          <button id="btn-open-editor" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark text-ink dark:text-ink-dark hover:border-ink-muted/60 transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-ink-muted dark:text-ink-darkMuted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/>
+            </svg>
+            <span>Add Card</span>
+          </button>
+
+          <button id="btn-open-import" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cobalt hover:bg-cobalt-hover text-white border border-cobalt transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+            </svg>
+            <span>Import / Export</span>
+          </button>
+
+          <button id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle light/dark paper theme" class="p-1.5 rounded-lg bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark text-ink-muted dark:text-ink-darkMuted hover:text-ink dark:hover:text-ink-dark transition">
+            <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+            <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Language Deck Strip + Study Mode Filter Row -->
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 pt-1 border-t border-rule/70 dark:border-rule-dark/70">
+        <nav id="deck-tabs" aria-label="Language decks" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></nav>
+
+        <div class="flex items-center justify-between md:justify-end gap-2 shrink-0">
+          <div class="inline-flex items-center rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark p-0.5 text-xs">
+            <button id="filter-all" type="button" class="px-2.5 py-1 rounded-md font-medium tabular-nums transition">
+              All (<span id="count-all">0</span>)
+            </button>
+            <button id="filter-review" type="button" class="px-2.5 py-1 rounded-md font-medium tabular-nums transition">
+              Due / Review (<span id="count-review">0</span>)
+            </button>
+          </div>
+
+          <button id="btn-shuffle" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-rule dark:border-rule-dark bg-stock dark:bg-stock-dark text-ink-muted dark:text-ink-darkMuted hover:text-ink dark:hover:text-ink-dark transition">
+            <span id="shuffle-label">Order: Sequential</span>
+          </button>
+
+          <button id="btn-edit-current" type="button" title="Edit active card" class="p-1.5 rounded-lg border border-rule dark:border-rule-dark bg-stock dark:bg-stock-dark text-ink-muted dark:text-ink-darkMuted hover:text-ink dark:hover:text-ink-dark transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/>
+            </svg>
+          </button>
+
+          <button id="btn-reset-progress" type="button" title="Reset mastery marks for current deck" class="p-1.5 rounded-lg border border-rule dark:border-rule-dark bg-stock dark:bg-stock-dark text-ink-muted dark:text-ink-darkMuted hover:text-rose-700 dark:hover:text-rose-400 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Study Stage -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col justify-between gap-6">
+
+    <!-- Hairline Progress & Mastery Summary Strip -->
+    <div class="flex flex-col gap-2">
+      <div class="flex items-center justify-between text-xs text-ink-muted dark:text-ink-darkMuted tabular-nums">
+        <span id="deck-meta-label" class="font-medium">Spanish · 1 of 8</span>
+        <span id="deck-mastery-label">0 mastered</span>
+      </div>
+      <div class="w-full h-1 bg-rule dark:bg-rule-dark rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-cobalt dark:bg-cobalt-darkText transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <!-- Centered Index Card Stage -->
+    <section class="flex-1 flex flex-col items-center justify-center min-h-[430px]">
+
+      <!-- 3D Card Container -->
+      <div id="card-wrapper" class="w-full max-w-2xl card-perspective cursor-pointer select-none">
+        <div id="flashcard-inner" class="relative w-full min-h-[430px] sm:min-h-[450px] card-3d card-face">
+
+          <!-- FRONT OF INDEX CARD -->
+          <article class="card-face bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark rounded-2xl p-6 sm:p-9 flex flex-col justify-between min-h-[430px] sm:min-h-[450px]">
+            <!-- Header: Language & Category + Mastery Tag + Audio Trigger -->
+            <div class="flex items-center justify-between gap-3 border-b border-rule/80 dark:border-rule-dark/80 pb-3.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span id="front-lang-label" class="text-[11px] font-semibold uppercase tracking-[0.14em] text-cobalt dark:text-cobalt-darkText">Spanish</span>
+                <span class="text-rule dark:text-rule-dark">·</span>
+                <span id="front-category" class="text-xs text-ink-muted dark:text-ink-darkMuted truncate">Greetings</span>
+                <span id="front-status-badge" class="ml-1 px-2 py-0.5 rounded text-[11px] font-medium border">Unseen</span>
+              </div>
+
+              <button id="btn-audio-front" type="button" title="Listen to pronunciation (A)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark text-ink dark:text-ink-dark hover:border-cobalt dark:hover:border-cobalt-darkText transition shrink-0">
+                <svg class="w-3.5 h-3.5 text-cobalt dark:text-cobalt-darkText" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <span>Pronounce</span>
+              </button>
+            </div>
+
+            <!-- Center: Focused Visual Frame + Editorial Serif Target Phrase + Romanization -->
+            <div class="my-auto py-5 flex flex-col items-center text-center gap-4">
+              <div id="front-visual-container" class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark flex items-center justify-center overflow-hidden p-2"></div>
+
+              <div class="space-y-1.5 max-w-xl">
+                <h2 id="front-word" class="font-serif text-3xl sm:text-5xl font-medium tracking-tight text-ink dark:text-ink-dark leading-[1.2]">
+                  ¡Buenos días!
+                </h2>
+                <p id="front-phonetic" class="text-sm sm:text-base text-ink-muted dark:text-ink-darkMuted italic font-serif">
+                  /ˈbwe.nos ˈdi.as/
+                </p>
+              </div>
+            </div>
+
+            <!-- Footer: Quiet Flip Affordance -->
+            <div class="pt-3 border-t border-rule/70 dark:border-rule-dark/70 flex items-center justify-between text-xs text-ink-muted dark:text-ink-darkMuted">
+              <span id="front-media-note">Built-in illustration · Native speech</span>
+              <span>Click card or press <kbd class="px-1.5 py-0.5 rounded bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark font-mono text-[11px] text-ink dark:text-ink-dark">Space</kbd> to flip</span>
+            </div>
+          </article>
+
+          <!-- BACK OF INDEX CARD -->
+          <article class="card-face card-back absolute inset-0 bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark rounded-2xl p-6 sm:p-9 flex flex-col justify-between min-h-[430px] sm:min-h-[450px]">
+            <!-- Top: Meaning, Target Word Reference & Audio -->
+            <div class="flex items-start justify-between gap-4 border-b border-rule/80 dark:border-rule-dark/80 pb-4">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted dark:text-ink-darkMuted">
+                  <span id="back-pos" class="uppercase tracking-[0.12em] text-[11px] font-semibold text-cobalt dark:text-cobalt-darkText">Phrase</span>
+                  <span>·</span>
+                  <span id="back-word" class="font-serif text-sm text-ink dark:text-ink-dark">¡Buenos días!</span>
+                  <span id="back-phonetic" class="font-serif italic">/ˈbwe.nos ˈdi.as/</span>
+                </div>
+                <h3 id="back-translation" class="text-2xl sm:text-3xl font-semibold tracking-tight text-ink dark:text-ink-dark">
+                  Good morning!
+                </h3>
+              </div>
+
+              <button id="btn-audio-back" type="button" title="Listen to word pronunciation (A)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark text-ink dark:text-ink-dark hover:border-cobalt dark:hover:border-cobalt-darkText transition shrink-0">
+                <svg class="w-3.5 h-3.5 text-cobalt dark:text-cobalt-darkText" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <span>Word Audio</span>
+              </button>
+            </div>
+
+            <!-- Middle: Contextual Example Sentence + Translation + Sentence Audio -->
+            <div class="my-auto py-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+              <div id="back-visual-container" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark flex items-center justify-center overflow-hidden shrink-0 p-1.5"></div>
+
+              <div class="flex-1 bg-paper dark:bg-paper-dark rounded-xl p-4 border border-rule dark:border-rule-dark">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="text-[11px] uppercase tracking-[0.12em] font-semibold text-ink-muted dark:text-ink-darkMuted">In Context</span>
+                  <button id="btn-audio-example" type="button" class="inline-flex items-center gap-1 text-xs font-medium text-cobalt dark:text-cobalt-darkText hover:underline">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z"/>
+                    </svg>
+                    <span>Play Sentence</span>
+                  </button>
+                </div>
+                <p id="back-example-target" class="font-serif text-lg sm:text-xl text-ink dark:text-ink-dark leading-relaxed">
+                  ¡Buenos días! ¿Cómo amaneciste hoy?
+                </p>
+                <p id="back-example-en" class="text-xs sm:text-sm text-ink-muted dark:text-ink-darkMuted mt-1">
+                  Good morning! How did you wake up today?
+                </p>
+              </div>
+            </div>
+
+            <!-- Bottom: 4-Grade Self-Assessment (Again, Hard, Good, Easy) -->
+            <div class="pt-3 border-t border-rule/80 dark:border-rule-dark/80">
+              <div class="flex items-center justify-between text-[11px] text-ink-muted dark:text-ink-darkMuted mb-2">
+                <span>Recall rating</span>
+                <span>Keys 1–4</span>
+              </div>
+              <div class="grid grid-cols-4 gap-2">
+                <button type="button" data-rate="again" class="rate-btn py-2 px-2 rounded-lg text-xs font-medium border border-rose-200 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60 transition flex flex-col items-center">
+                  <span>1 · Again</span>
+                  <span class="text-[10px] opacity-75">Missed</span>
+                </button>
+                <button type="button" data-rate="hard" class="rate-btn py-2 px-2 rounded-lg text-xs font-medium border border-amber-200 dark:border-amber-900/70 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60 transition flex flex-col items-center">
+                  <span>2 · Hard</span>
+                  <span class="text-[10px] opacity-75">Hesitant</span>
+                </button>
+                <button type="button" data-rate="good" class="rate-btn py-2 px-2 rounded-lg text-xs font-medium border border-sky-200 dark:border-sky-900/70 bg-sky-50/70 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-950/60 transition flex flex-col items-center">
+                  <span>3 · Good</span>
+                  <span class="text-[10px] opacity-75">Recalled</span>
+                </button>
+                <button type="button" data-rate="easy" class="rate-btn py-2 px-2 rounded-lg text-xs font-medium border border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 transition flex flex-col items-center">
+                  <span>4 · Easy</span>
+                  <span class="text-[10px] opacity-75">Mastered</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <!-- Session Summary Card -->
+      <div id="summary-screen" class="hidden w-full max-w-xl bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark rounded-2xl p-8 text-center flex-col items-center gap-4">
+        <span class="text-[11px] uppercase tracking-[0.14em] font-semibold text-cobalt dark:text-cobalt-darkText">Session Complete</span>
+        <h3 id="summary-title" class="font-serif text-2xl sm:text-3xl font-medium text-ink dark:text-ink-dark">Deck Review Finished</h3>
+        <p id="summary-subtitle" class="text-sm text-ink-muted dark:text-ink-darkMuted max-w-md">
+          You have gone through the cards in this study set.
+        </p>
+
+        <div class="grid grid-cols-4 gap-2.5 w-full my-2 tabular-nums">
+          <div class="p-3 rounded-xl bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark">
+            <div id="stat-again" class="text-lg font-semibold text-rose-700 dark:text-rose-400">0</div>
+            <div class="text-[11px] text-ink-muted dark:text-ink-darkMuted">Again</div>
+          </div>
+          <div class="p-3 rounded-xl bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark">
+            <div id="stat-hard" class="text-lg font-semibold text-amber-700 dark:text-amber-400">0</div>
+            <div class="text-[11px] text-ink-muted dark:text-ink-darkMuted">Hard</div>
+          </div>
+          <div class="p-3 rounded-xl bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark">
+            <div id="stat-good" class="text-lg font-semibold text-sky-700 dark:text-sky-400">0</div>
+            <div class="text-[11px] text-ink-muted dark:text-ink-darkMuted">Good</div>
+          </div>
+          <div class="p-3 rounded-xl bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark">
+            <div id="stat-easy" class="text-lg font-semibold text-emerald-700 dark:text-emerald-400">0</div>
+            <div class="text-[11px] text-ink-muted dark:text-ink-darkMuted">Easy</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          <button id="btn-restart-all" type="button" class="px-4 py-2 rounded-lg text-xs font-medium bg-cobalt hover:bg-cobalt-hover text-white transition">
+            Study All Cards Again
+          </button>
+          <button id="btn-study-review-only" type="button" class="px-4 py-2 rounded-lg text-xs font-medium bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark text-ink dark:text-ink-dark hover:border-ink-muted/60 transition">
+            Practice Due / Review
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiet Bottom Action Bar & Keyboard Hints -->
+    <footer class="flex flex-col gap-3 pt-2 border-t border-rule/80 dark:border-rule-dark/80">
+      <div id="nav-controls" class="flex items-center justify-between gap-3">
+        <button id="btn-prev" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark text-ink dark:text-ink-dark hover:border-ink-muted/60 transition flex items-center gap-1.5">
+          <span aria-hidden="true">←</span>
+          <span>Previous</span>
+        </button>
+
+        <button id="btn-flip" type="button" class="px-5 py-2 rounded-lg text-xs font-medium bg-ink dark:bg-ink-dark text-paper dark:text-paper-dark hover:opacity-90 transition">
+          Flip Card
+        </button>
+
+        <button id="btn-next" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark text-ink dark:text-ink-dark hover:border-ink-muted/60 transition flex items-center gap-1.5">
+          <span>Next</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-[11px] text-ink-muted dark:text-ink-darkMuted">
+        <span><kbd class="font-mono text-ink dark:text-ink-dark">Space</kbd> Flip</span>
+        <span><kbd class="font-mono text-ink dark:text-ink-dark">←</kbd> / <kbd class="font-mono text-ink dark:text-ink-dark">→</kbd> Navigate</span>
+        <span><kbd class="font-mono text-ink dark:text-ink-dark">A</kbd> Audio</span>
+        <span><kbd class="font-mono text-ink dark:text-ink-dark">1–4</kbd> Rate (Again · Hard · Good · Easy)</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- MODAL 1: Add / Edit Card -->
+  <div id="modal-editor" role="dialog" aria-modal="true" aria-labelledby="editor-modal-title" class="fixed inset-0 z-40 hidden items-center justify-center bg-ink/40 dark:bg-black/65 p-4 overflow-y-auto">
+    <div class="bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark rounded-2xl max-w-lg w-full p-6 my-auto">
+      <div class="flex items-center justify-between border-b border-rule dark:border-rule-dark pb-3.5 mb-4">
+        <h3 id="editor-modal-title" class="font-serif text-xl font-medium">Add Card</h3>
+        <button id="btn-close-editor" type="button" aria-label="Close modal" class="p-1.5 rounded-lg text-ink-muted dark:text-ink-darkMuted hover:text-ink dark:hover:text-ink-dark">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="card-form" class="space-y-3.5 text-xs">
+        <input type="hidden" id="edit-card-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="input-word" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">Target Word / Phrase *</label>
+            <input id="input-word" required type="text" placeholder="e.g., Gracias" class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark focus:outline-none focus:border-cobalt" />
+          </div>
+          <div>
+            <label for="input-phonetic" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">Pronunciation / Romanization</label>
+            <input id="input-phonetic" type="text" placeholder="e.g., /ˈɡɾa.θjas/ or Arigatō" class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark focus:outline-none focus:border-cobalt" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="input-translation" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">English Meaning *</label>
+            <input id="input-translation" required type="text" placeholder="e.g., Thank you" class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark focus:outline-none focus:border-cobalt" />
+          </div>
+          <div>
+            <label for="input-pos" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">Part of Speech</label>
+            <input id="input-pos" type="text" placeholder="Phrase" class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark focus:outline-none focus:border-cobalt" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="input-category" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">Topic</label>
+            <input id="input-category" type="text" placeholder="e.g., Polite" class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark focus:outline-none focus:border-cobalt" />
+          </div>
+          <div>
+            <label for="input-icon" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">Fallback Illustration</label>
+            <select id="input-icon" class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark focus:outline-none focus:border-cobalt">
+              <option value="greeting">Greeting</option>
+              <option value="coffee">Food &amp; Drink</option>
+              <option value="train">Travel</option>
+              <option value="heart">Gratitude</option>
+              <option value="book">Study</option>
+              <option value="map">Directions</option>
+              <option value="clock">Time</option>
+              <option value="bag">Shopping</option>
+              <option value="sun">Morning / Weather</option>
+              <option value="home">Home</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="input-example-target" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">Example Sentence (Target Language)</label>
+          <input id="input-example-target" type="text" placeholder="e.g., Muchas gracias por tu ayuda." class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark focus:outline-none focus:border-cobalt" />
+        </div>
+
+        <div>
+          <label for="input-example-en" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">Example Translation (English)</label>
+          <input id="input-example-en" type="text" placeholder="e.g., Thank you very much for your help." class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark focus:outline-none focus:border-cobalt" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label for="input-image-url" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">External Image URL</label>
+            <input id="input-image-url" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark focus:outline-none focus:border-cobalt" />
+          </div>
+          <div>
+            <label for="input-audio-url" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">External Audio Clip URL</label>
+            <input id="input-audio-url" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark focus:outline-none focus:border-cobalt" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-4 border-t border-rule dark:border-rule-dark">
+          <button type="button" id="btn-delete-card" class="hidden px-3 py-2 rounded-lg font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+            Delete Card
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-editor" class="px-4 py-2 rounded-lg font-medium bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark">
+              Cancel
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-lg font-medium bg-cobalt hover:bg-cobalt-hover text-white transition">
+              Save Card
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Import / Export JSON & CSV -->
+  <div id="modal-import" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" class="fixed inset-0 z-40 hidden items-center justify-center bg-ink/40 dark:bg-black/65 p-4 overflow-y-auto">
+    <div class="bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark rounded-2xl max-w-2xl w-full p-6 my-auto">
+      <div class="flex items-center justify-between border-b border-rule dark:border-rule-dark pb-3.5 mb-4">
+        <div>
+          <h3 id="import-modal-title" class="font-serif text-xl font-medium">Import or Export Deck</h3>
+          <p class="text-xs text-ink-muted dark:text-ink-darkMuted">Load JSON or CSV cards with optional external image and audio URLs</p>
+        </div>
+        <button id="btn-close-import" type="button" aria-label="Close modal" class="p-1.5 rounded-lg text-ink-muted dark:text-ink-darkMuted hover:text-ink dark:hover:text-ink-dark">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="import-target-mode" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">Destination</label>
+            <select id="import-target-mode" class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark">
+              <option value="current">Append to Current Deck</option>
+              <option value="new">Create New Language Deck</option>
+            </select>
+          </div>
+          <div id="new-deck-meta" class="hidden">
+            <label for="import-lang-code" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">Speech Locale</label>
+            <select id="import-lang-code" class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark">
+              <option value="es-ES">Spanish (es-ES)</option>
+              <option value="fr-FR">French (fr-FR)</option>
+              <option value="de-DE">German (de-DE)</option>
+              <option value="ja-JP">Japanese (ja-JP)</option>
+              <option value="zh-CN">Chinese (zh-CN)</option>
+              <option value="ko-KR">Korean (ko-KR)</option>
+              <option value="it-IT">Italian (it-IT)</option>
+              <option value="pt-BR">Portuguese (pt-BR)</option>
+              <option value="en-US">English (en-US)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="new-deck-name-wrap" class="hidden">
+          <label for="import-deck-name" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">New Deck Title *</label>
+          <input id="import-deck-name" type="text" placeholder="e.g., Italian Travel" class="w-full px-3 py-2 rounded-lg bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-paper dark:bg-paper-dark p-3 rounded-xl border border-rule dark:border-rule-dark">
+          <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark font-medium hover:border-ink-muted/60 transition">
+            <span>Choose .JSON or .CSV File</span>
+            <input id="import-file-input" type="file" accept=".json,.csv,.txt" class="hidden" />
+          </label>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-load-sample-json" class="px-2.5 py-1.5 rounded-lg font-medium text-cobalt dark:text-cobalt-darkText hover:underline">
+              Sample JSON
+            </button>
+            <button type="button" id="btn-load-sample-csv" class="px-2.5 py-1.5 rounded-lg font-medium text-cobalt dark:text-cobalt-darkText hover:underline">
+              Sample CSV
+            </button>
+            <button type="button" id="btn-export-deck" class="px-2.5 py-1.5 rounded-lg font-medium bg-stock dark:bg-stock-dark border border-rule dark:border-rule-dark text-ink dark:text-ink-dark hover:border-ink-muted/60 transition">
+              Export Deck JSON
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label for="import-textarea" class="block font-medium text-ink-muted dark:text-ink-darkMuted mb-1">JSON Array or CSV Data</label>
+          <textarea id="import-textarea" rows="7" placeholder='[{"word":"Ciao","phonetic":"/ˈtʃa.o/","translation":"Hello","pos":"Interjection","exampleTarget":"Ciao, come stai?","exampleEn":"Hi, how are you?","imageUrl":"","audioUrl":""}]' class="w-full p-3 rounded-xl bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark font-mono text-xs focus:outline-none focus:border-cobalt"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-rule dark:border-rule-dark">
+          <button type="button" id="btn-cancel-import" class="px-4 py-2 rounded-lg font-medium bg-paper dark:bg-paper-dark border border-rule dark:border-rule-dark">
+            Close
+          </button>
+          <button type="button" id="btn-run-import" class="px-4 py-2 rounded-lg font-medium bg-cobalt hover:bg-cobalt-hover text-white transition">
+            Import Cards
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Editorial line-art SVG illustrations used as clean offline visuals
+     * and automatic fallbacks when external image URLs fail or are omitted.
+     */
+    const SVG_LIBRARY = {
+      greeting: `<svg viewBox="0 0 96 96" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="48" cy="48" r="34" class="stroke-rule dark:stroke-rule-dark"/><circle cx="38" cy="42" r="2.2" class="fill-ink dark:fill-ink-dark stroke-none"/><circle cx="58" cy="42" r="2.2" class="fill-ink dark:fill-ink-dark stroke-none"/><path d="M37 55c3 4.5 7 6.5 11 6.5s8-2 11-6.5" stroke-linecap="round" class="stroke-ink dark:stroke-ink-dark"/><path d="M68 25c4-3 9 0 7 5-1 3-4 5-7 6" stroke-linecap="round" class="stroke-cobalt dark:stroke-cobalt-darkText"/></svg>`,
+      coffee: `<svg viewBox="0 0 96 96" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M26 42h36v18a14 14 0 01-14 14H40a14 14 0 01-14-14V42z" class="stroke-ink dark:stroke-ink-dark"/><path d="M62 47h6a6 6 0 010 12h-6" class="stroke-ink dark:stroke-ink-dark"/><path d="M36 31c0-4 4-4 4-8M46 31c0-4 4-4 4-8M56 31c0-4 4-4 4-8" stroke-linecap="round" class="stroke-cobalt dark:stroke-cobalt-darkText"/><line x1="22" y1="78" x2="66" y2="78" stroke-linecap="round" class="stroke-ink dark:stroke-ink-dark"/></svg>`,
+      train: `<svg viewBox="0 0 96 96" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="28" y="22" width="40" height="46" rx="8" class="stroke-ink dark:stroke-ink-dark"/><rect x="34" y="29" width="28" height="15" rx="2" class="stroke-cobalt dark:stroke-cobalt-darkText"/><circle cx="37" cy="56" r="2.5" class="fill-ink dark:fill-ink-dark stroke-none"/><circle cx="59" cy="56" r="2.5" class="fill-ink dark:fill-ink-dark stroke-none"/><path d="M34 68l-6 10M62 68l6 10M24 75h48" stroke-linecap="round" class="stroke-ink dark:stroke-ink-dark"/></svg>`,
+      heart: `<svg viewBox="0 0 96 96" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M48 72S22 55 22 37a13 13 0 0126-3 13 13 0 0126 3c0 18-26 35-26 35z" stroke-linejoin="round" class="stroke-cobalt dark:stroke-cobalt-darkText"/></svg>`,
+      book: `<svg viewBox="0 0 96 96" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 30c9-3 18-2 26 4 8-6 17-7 26-4v38c-9-3-18-2-26 4-8-6-17-7-26-4V30z" stroke-linejoin="round" class="stroke-ink dark:stroke-ink-dark"/><line x1="48" y1="34" x2="48" y2="72" class="stroke-ink dark:stroke-ink-dark"/><line x1="29" y1="42" x2="40" y2="42" stroke-linecap="round" class="stroke-cobalt dark:stroke-cobalt-darkText"/><line x1="56" y1="42" x2="67" y2="42" stroke-linecap="round" class="stroke-cobalt dark:stroke-cobalt-darkText"/></svg>`,
+      map: `<svg viewBox="0 0 96 96" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M48 22c-10.5 0-19 8.5-19 19 0 14 19 33 19 33s19-19 19-33c0-10.5-8.5-19-19-19z" class="stroke-ink dark:stroke-ink-dark"/><circle cx="48" cy="41" r="6" class="stroke-cobalt dark:stroke-cobalt-darkText"/></svg>`,
+      clock: `<svg viewBox="0 0 96 96" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="48" cy="48" r="26" class="stroke-ink dark:stroke-ink-dark"/><path d="M48 33v15l10 6" stroke-linecap="round" stroke-linejoin="round" class="stroke-cobalt dark:stroke-cobalt-darkText"/></svg>`,
+      bag: `<svg viewBox="0 0 96 96" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="26" y="38" width="44" height="36" rx="5" class="stroke-ink dark:stroke-ink-dark"/><path d="M37 38v-5a11 11 0 0122 0v5" class="stroke-ink dark:stroke-ink-dark"/><circle cx="48" cy="55" r="4" class="stroke-cobalt dark:stroke-cobalt-darkText"/></svg>`,
+      sun: `<svg viewBox="0 0 96 96" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="48" cy="48" r="15" class="stroke-cobalt dark:stroke-cobalt-darkText"/><path d="M48 20v6M48 70v6M20 48h6M70 48h6M28.2 28.2l4.2 4.2M63.6 63.6l4.2 4.2M67.8 28.2l-4.2 4.2M32.4 63.6l-4.2 4.2" stroke-linecap="round" class="stroke-ink dark:stroke-ink-dark"/></svg>`,
+      home: `<svg viewBox="0 0 96 96" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M24 46L48 26l24 20" stroke-linecap="round" stroke-linejoin="round" class="stroke-ink dark:stroke-ink-dark"/><path d="M31 41v31h34V41" class="stroke-ink dark:stroke-ink-dark"/><rect x="43" y="53" width="10" height="19" class="stroke-cobalt dark:stroke-cobalt-darkText"/></svg>`
+    };
+
+    /**
+     * Six preloaded language decks with parts of speech, phonetics/romanizations,
+     * contextual example sentences, and offline fallback icons.
+     */
+    const DEFAULT_DECKS = [
+      {
+        id: 'es',
+        name: 'Spanish',
+        langCode: 'es-ES',
+        cards: [
+          { id: 'es-1', category: 'Greetings', pos: 'Expression', word: '¡Buenos días!', phonetic: '/ˈbwe.nos ˈdi.as/', translation: 'Good morning!', exampleTarget: '¡Buenos días! ¿Cómo amaneciste hoy?', exampleEn: 'Good morning! How did you wake up today?', icon: 'sun', imageUrl: '', audioUrl: '' },
+          { id: 'es-2', category: 'Polite', pos: 'Phrase', word: 'Muchas gracias', phonetic: '/ˈmu.tʃas ˈɡɾa.θjas/', translation: 'Thank you very much', exampleTarget: 'Muchas gracias por toda tu ayuda.', exampleEn: 'Thank you very much for all your help.', icon: 'heart', imageUrl: '', audioUrl: '' },
+          { id: 'es-3', category: 'Dining', pos: 'Noun phrase', word: 'Un café con leche', phonetic: '/un kaˈfe kon ˈle.tʃe/', translation: 'A coffee with milk', exampleTarget: 'Quisiera un café con leche, por favor.', exampleEn: 'I would like a coffee with milk, please.', icon: 'coffee', imageUrl: '', audioUrl: '' },
+          { id: 'es-4', category: 'Travel', pos: 'Noun phrase', word: 'La estación de tren', phonetic: '/la es.taˈθjon de tɾen/', translation: 'The train station', exampleTarget: '¿Dónde está la estación de tren más cercana?', exampleEn: 'Where is the nearest train station?', icon: 'train', imageUrl: '', audioUrl: '' },
+          { id: 'es-5', category: 'Shopping', pos: 'Question', word: '¿Cuánto cuesta?', phonetic: '/ˈkwan.to ˈkwes.ta/', translation: 'How much does it cost?', exampleTarget: 'Disculpe, ¿cuánto cuesta este libro?', exampleEn: 'Excuse me, how much does this book cost?', icon: 'bag', imageUrl: '', audioUrl: '' },
+          { id: 'es-6', category: 'Directions', pos: 'Adverbial', word: 'A la derecha', phonetic: '/a la deˈɾe.tʃa/', translation: 'To the right', exampleTarget: 'Gira a la derecha después del parque.', exampleEn: 'Turn right after the park.', icon: 'map', imageUrl: '', audioUrl: '' },
+          { id: 'es-7', category: 'Time', pos: 'Question', word: '¿Qué hora es?', phonetic: '/ke ˈo.ɾa es/', translation: 'What time is it?', exampleTarget: 'Perdón, ¿sabes qué hora es?', exampleEn: 'Excuse me, do you know what time it is?', icon: 'clock', imageUrl: '', audioUrl: '' },
+          { id: 'es-8', category: 'Study', pos: 'Statement', word: 'No entiendo', phonetic: '/no enˈtjen.do/', translation: 'I don’t understand', exampleTarget: 'Lo siento, no entiendo. ¿Puedes repetir?', exampleEn: 'I am sorry, I don’t understand. Can you repeat?', icon: 'book', imageUrl: '', audioUrl: '' }
+        ]
+      },
+      {
+        id: 'fr',
+        name: 'French',
+        langCode: 'fr-FR',
+        cards: [
+          { id: 'fr-1', category: 'Greetings', pos: 'Interjection', word: 'Bonjour', phonetic: '/bɔ̃.ʒuʁ/', translation: 'Hello / Good day', exampleTarget: 'Bonjour ! Comment allez-vous aujourd’hui ?', exampleEn: 'Hello! How are you today?', icon: 'greeting', imageUrl: '', audioUrl: '' },
+          { id: 'fr-2', category: 'Polite', pos: 'Phrase', word: 'Merci beaucoup', phonetic: '/mɛʁ.si bo.ku/', translation: 'Thank you very much', exampleTarget: 'Merci beaucoup pour votre gentillesse.', exampleEn: 'Thank you very much for your kindness.', icon: 'heart', imageUrl: '', audioUrl: '' },
+          { id: 'fr-3', category: 'Dining', pos: 'Phrase', word: 'L’addition, s’il vous plaît', phonetic: '/la.di.sjɔ̃ sil vu plɛ/', translation: 'The bill, please', exampleTarget: 'Excusez-moi, l’addition, s’il vous plaît.', exampleEn: 'Excuse me, the check, please.', icon: 'coffee', imageUrl: '', audioUrl: '' },
+          { id: 'fr-4', category: 'Travel', pos: 'Noun phrase', word: 'Le billet de train', phonetic: '/lə bi.jɛ də tʁɛ̃/', translation: 'The train ticket', exampleTarget: 'J’ai acheté un billet de train pour Paris.', exampleEn: 'I bought a train ticket to Paris.', icon: 'train', imageUrl: '', audioUrl: '' },
+          { id: 'fr-5', category: 'Directions', pos: 'Question', word: 'Où se trouve… ?', phonetic: '/u sə tʁuv/', translation: 'Where is… located?', exampleTarget: 'Où se trouve le musée du Louvre ?', exampleEn: 'Where is the Louvre Museum located?', icon: 'map', imageUrl: '', audioUrl: '' },
+          { id: 'fr-6', category: 'Shopping', pos: 'Question', word: 'C’est combien ?', phonetic: '/sɛ kɔ̃.bjɛ̃/', translation: 'How much is it?', exampleTarget: 'J’aime ce sac, c’est combien ?', exampleEn: 'I like this bag, how much is it?', icon: 'bag', imageUrl: '', audioUrl: '' },
+          { id: 'fr-7', category: 'Home', pos: 'Expression', word: 'Bienvenue chez moi', phonetic: '/bjɛ̃.və.ny ʃe mwa/', translation: 'Welcome to my home', exampleTarget: 'Entrez, bienvenue chez moi !', exampleEn: 'Come in, welcome to my home!', icon: 'home', imageUrl: '', audioUrl: '' },
+          { id: 'fr-8', category: 'Study', pos: 'Question', word: 'Parlez-vous anglais ?', phonetic: '/paʁ.le vu ɑ̃.ɡlɛ/', translation: 'Do you speak English?', exampleTarget: 'Pardon, parlez-vous anglais ?', exampleEn: 'Excuse me, do you speak English?', icon: 'book', imageUrl: '', audioUrl: '' }
+        ]
+      },
+      {
+        id: 'de',
+        name: 'German',
+        langCode: 'de-DE',
+        cards: [
+          { id: 'de-1', category: 'Greetings', pos: 'Greeting', word: 'Guten Tag', phonetic: '/ˈɡuːtn̩ taːk/', translation: 'Good day / Hello', exampleTarget: 'Guten Tag! Wie geht es Ihnen?', exampleEn: 'Good day! How are you?', icon: 'greeting', imageUrl: '', audioUrl: '' },
+          { id: 'de-2', category: 'Polite', pos: 'Phrase', word: 'Vielen Dank', phonetic: '/ˈfiːlən daŋk/', translation: 'Many thanks', exampleTarget: 'Vielen Dank für die schnelle Antwort!', exampleEn: 'Many thanks for the quick reply!', icon: 'heart', imageUrl: '', audioUrl: '' },
+          { id: 'de-3', category: 'Dining', pos: 'Noun phrase', word: 'Ein Glas Wasser', phonetic: '/aɪ̯n ɡlaːs ˈvasɐ/', translation: 'A glass of water', exampleTarget: 'Ich hätte gern ein Glas Wasser, bitte.', exampleEn: 'I would like a glass of water, please.', icon: 'coffee', imageUrl: '', audioUrl: '' },
+          { id: 'de-4', category: 'Travel', pos: 'Noun', word: 'Der Hauptbahnhof', phonetic: '/deːɐ̯ ˈhaʊ̯ptbaːnˌhoːf/', translation: 'The central train station', exampleTarget: 'Der Zug fährt vom Hauptbahnhof ab.', exampleEn: 'The train departs from the central station.', icon: 'train', imageUrl: '', audioUrl: '' },
+          { id: 'de-5', category: 'Directions', pos: 'Adverb', word: 'Geradeaus', phonetic: '/ɡəˈʁaːdəˌʔaʊ̯s/', translation: 'Straight ahead', exampleTarget: 'Gehen Sie immer geradeaus bis zur Ampel.', exampleEn: 'Go straight ahead up to the traffic light.', icon: 'map', imageUrl: '', audioUrl: '' },
+          { id: 'de-6', category: 'Shopping', pos: 'Phrase', word: 'Mit Karte zahlen', phonetic: '/mɪt ˈkaʁtə ˈtsaːlən/', translation: 'To pay by card', exampleTarget: 'Kann ich hier mit Karte zahlen?', exampleEn: 'Can I pay by card here?', icon: 'bag', imageUrl: '', audioUrl: '' },
+          { id: 'de-7', category: 'Time', pos: 'Time phrase', word: 'Morgen früh', phonetic: '/ˈmɔʁɡn̩ fʁyː/', translation: 'Tomorrow morning', exampleTarget: 'Wir treffen uns morgen früh um acht.', exampleEn: 'We are meeting tomorrow morning at eight.', icon: 'clock', imageUrl: '', audioUrl: '' },
+          { id: 'de-8', category: 'Study', pos: 'Expression', word: 'Entschuldigung', phonetic: '/ɛntˈʃʊldɪɡʊŋ/', translation: 'Excuse me / Sorry', exampleTarget: 'Entschuldigung, können Sie mir helfen?', exampleEn: 'Excuse me, can you help me?', icon: 'book', imageUrl: '', audioUrl: '' }
+        ]
+      },
+      {
+        id: 'ja',
+        name: 'Japanese',
+        langCode: 'ja-JP',
+        cards: [
+          { id: 'ja-1', category: 'Greetings', pos: 'Polite greeting', word: 'おはようございます', phonetic: 'Ohayō gozaimasu', translation: 'Good morning', exampleTarget: 'おはようございます。今日もいい天気ですね。', exampleEn: 'Good morning. Nice weather today, isn’t it?', icon: 'sun', imageUrl: '', audioUrl: '' },
+          { id: 'ja-2', category: 'Polite', pos: 'Polite phrase', word: 'ありがとうございます', phonetic: 'Arigatō gozaimasu', translation: 'Thank you very much', exampleTarget: '手伝ってくれてありがとうございます。', exampleEn: 'Thank you very much for helping me.', icon: 'heart', imageUrl: '', audioUrl: '' },
+          { id: 'ja-3', category: 'Dining', pos: 'Request', word: 'お水をお願いします', phonetic: 'Omizu o onegai shimasu', translation: 'Water, please', exampleTarget: 'すみません、お水をお願いします。', exampleEn: 'Excuse me, water please.', icon: 'coffee', imageUrl: '', audioUrl: '' },
+          { id: 'ja-4', category: 'Travel', pos: 'Question', word: '駅はどこですか', phonetic: 'Eki wa doko desu ka', translation: 'Where is the station?', exampleTarget: '一番近い駅はどこですか？', exampleEn: 'Where is the nearest station?', icon: 'train', imageUrl: '', audioUrl: '' },
+          { id: 'ja-5', category: 'Shopping', pos: 'Question', word: 'これはいくらですか', phonetic: 'Kore wa ikura desu ka', translation: 'How much is this?', exampleTarget: 'すみません、これはいくらですか？', exampleEn: 'Excuse me, how much is this?', icon: 'bag', imageUrl: '', audioUrl: '' },
+          { id: 'ja-6', category: 'Study', pos: 'Request', word: 'もう一度お願いします', phonetic: 'Mō ichido onegai shimasu', translation: 'One more time, please', exampleTarget: 'ゆっくりもう一度お願いします。', exampleEn: 'Slowly, one more time please.', icon: 'book', imageUrl: '', audioUrl: '' },
+          { id: 'ja-7', category: 'Directions', pos: 'Verb phrase', word: 'まっすぐ行く', phonetic: 'Massugu iku', translation: 'To go straight', exampleTarget: 'この道をまっすぐ行ってください。', exampleEn: 'Please go straight down this road.', icon: 'map', imageUrl: '', audioUrl: '' },
+          { id: 'ja-8', category: 'Home', pos: 'Expression', word: 'ただいま', phonetic: 'Tadaima', translation: 'I’m home', exampleTarget: 'ただいま！今帰りました。', exampleEn: 'I’m home! I just got back.', icon: 'home', imageUrl: '', audioUrl: '' }
+        ]
+      },
+      {
+        id: 'zh',
+        name: 'Mandarin Chinese',
+        langCode: 'zh-CN',
+        cards: [
+          { id: 'zh-1', category: 'Greetings', pos: 'Greeting', word: '你好', phonetic: 'Nǐ hǎo', translation: 'Hello', exampleTarget: '你好！很高兴认识你。', exampleEn: 'Hello! Very nice to meet you.', icon: 'greeting', imageUrl: '', audioUrl: '' },
+          { id: 'zh-2', category: 'Polite', pos: 'Phrase', word: '非常感谢', phonetic: 'Fēicháng gǎnxiè', translation: 'Thank you very much', exampleTarget: '非常感谢你的热情帮助！', exampleEn: 'Thank you very much for your warm help!', icon: 'heart', imageUrl: '', audioUrl: '' },
+          { id: 'zh-3', category: 'Dining', pos: 'Noun phrase', word: '一杯热茶', phonetic: 'Yī bēi rè chá', translation: 'A cup of hot tea', exampleTarget: '服务员，请给我一杯热茶。', exampleEn: 'Waiter, please give me a cup of hot tea.', icon: 'coffee', imageUrl: '', audioUrl: '' },
+          { id: 'zh-4', category: 'Travel', pos: 'Question', word: '地铁站在哪里？', phonetic: 'Dìtiězhàn zài nǎlǐ?', translation: 'Where is the subway station?', exampleTarget: '请问，最近的地铁站在哪里？', exampleEn: 'Excuse me, where is the nearest subway station?', icon: 'train', imageUrl: '', audioUrl: '' },
+          { id: 'zh-5', category: 'Shopping', pos: 'Question', word: '这个多少钱？', phonetic: 'Zhège duōshao qián?', translation: 'How much is this?', exampleTarget: '请问这个多少钱？可以便宜一点吗？', exampleEn: 'Excuse me, how much is this? Can it be a little cheaper?', icon: 'bag', imageUrl: '', audioUrl: '' },
+          { id: 'zh-6', category: 'Study', pos: 'Statement', word: '我听不懂', phonetic: 'Wǒ tīng bù dǒng', translation: 'I don’t understand (by ear)', exampleTarget: '不好意思，我听不懂，请说慢一点。', exampleEn: 'Sorry, I don’t understand, please speak a bit slower.', icon: 'book', imageUrl: '', audioUrl: '' },
+          { id: 'zh-7', category: 'Time', pos: 'Question', word: '现在几点？', phonetic: 'Xiànzài jǐ diǎn?', translation: 'What time is it now?', exampleTarget: '请问现在几点了？', exampleEn: 'Excuse me, what time is it now?', icon: 'clock', imageUrl: '', audioUrl: '' },
+          { id: 'zh-8', category: 'Home', pos: 'Greeting', word: '欢迎光临', phonetic: 'Huānyíng guānglín', translation: 'Welcome', exampleTarget: '欢迎光临，请里面坐！', exampleEn: 'Welcome, please have a seat inside!', icon: 'home', imageUrl: '', audioUrl: '' }
+        ]
+      },
+      {
+        id: 'ko',
+        name: 'Korean',
+        langCode: 'ko-KR',
+        cards: [
+          { id: 'ko-1', category: 'Greetings', pos: 'Polite greeting', word: '안녕하세요', phonetic: 'Annyeonghaseyo', translation: 'Hello', exampleTarget: '안녕하세요! 오늘 어떻게 지내세요?', exampleEn: 'Hello! How are you doing today?', icon: 'greeting', imageUrl: '', audioUrl: '' },
+          { id: 'ko-2', category: 'Polite', pos: 'Polite phrase', word: '감사합니다', phonetic: 'Gamsahamnida', translation: 'Thank you', exampleTarget: '도와주셔서 정말 감사합니다.', exampleEn: 'Thank you so much for helping me.', icon: 'heart', imageUrl: '', audioUrl: '' },
+          { id: 'ko-3', category: 'Dining', pos: 'Noun phrase', word: '아이스 아메리카노', phonetic: 'Aiseu amerikano', translation: 'Iced Americano', exampleTarget: '아이스 아메리카노 한 잔 주세요.', exampleEn: 'One iced Americano, please.', icon: 'coffee', imageUrl: '', audioUrl: '' },
+          { id: 'ko-4', category: 'Travel', pos: 'Question', word: '지하철역이 어디예요?', phonetic: 'Jihacheolyeogi eodiyeyo?', translation: 'Where is the subway station?', exampleTarget: '실례지만 지하철역이 어디예요?', exampleEn: 'Excuse me, where is the subway station?', icon: 'train', imageUrl: '', audioUrl: '' },
+          { id: 'ko-5', category: 'Shopping', pos: 'Question', word: '얼마예요?', phonetic: 'Eolmayeyo?', translation: 'How much is it?', exampleTarget: '사장님, 이거 얼마예요?', exampleEn: 'Excuse me, how much is this?', icon: 'bag', imageUrl: '', audioUrl: '' },
+          { id: 'ko-6', category: 'Study', pos: 'Request', word: '다시 말해 주세요', phonetic: 'Dasi malhae juseyo', translation: 'Please say that again', exampleTarget: '죄송해요, 천천히 다시 말해 주세요.', exampleEn: 'I’m sorry, please say that again slowly.', icon: 'book', imageUrl: '', audioUrl: '' },
+          { id: 'ko-7', category: 'Directions', pos: 'Imperative', word: '오른쪽으로 가세요', phonetic: 'Oreunjjogeuro gaseyo', translation: 'Go to the right', exampleTarget: '사거리에서 오른쪽으로 가세요.', exampleEn: 'Go to the right at the intersection.', icon: 'map', imageUrl: '', audioUrl: '' },
+          { id: 'ko-8', category: 'Home', pos: 'Expression', word: '잘 먹겠습니다', phonetic: 'Jal meokgesseumnida', translation: 'Thank you for the meal', exampleTarget: '맛있겠다! 잘 먹겠습니다.', exampleEn: 'Looks delicious! Thank you for the meal.', icon: 'home', imageUrl: '', audioUrl: '' }
+        ]
+      }
+    ];
+
+    /**
+     * State & Persistence
+     */
+    const STORAGE_KEY = 'polyglot_studio_editorial_v1';
+    let state = {
+      decks: [],
+      activeDeckId: 'es',
+      currentIndex: 0,
+      isFlipped: false,
+      filterMode: 'all', // 'all' | 'review'
+      shuffled: false,
+      playbackRate: 1.0, // 1.0 or 0.7
+      progress: {}, // { [cardId]: 'again' | 'hard' | 'good' | 'easy' }
+      sessionDeckOrder: [],
+      showSummary: false
+    };
+
+    let activeAudioElement = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.decks = Array.isArray(parsed.decks) && parsed.decks.length ? parsed.decks : structuredClone(DEFAULT_DECKS);
+          state.activeDeckId = parsed.activeDeckId || state.decks[0].id;
+          state.progress = parsed.progress || {};
+          state.playbackRate = parsed.playbackRate === 0.7 ? 0.7 : 1.0;
+        } else {
+          state.decks = structuredClone(DEFAULT_DECKS);
+        }
+      } catch (err) {
+        console.warn('Fallback to default decks:', err);
+        state.decks = structuredClone(DEFAULT_DECKS);
+      }
+
+      const savedTheme = localStorage.getItem('polyglot_editorial_theme');
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          decks: state.decks,
+          activeDeckId: state.activeDeckId,
+          progress: state.progress,
+          playbackRate: state.playbackRate
+        }));
+      } catch (err) {
+        console.warn('Unable to write to localStorage:', err);
+      }
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto px-3.5 py-2 rounded-lg text-xs font-medium bg-ink dark:bg-ink-dark text-paper dark:text-paper-dark border border-rule dark:border-rule-dark transition-opacity duration-200';
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0');
+        setTimeout(() => el.remove(), 220);
+      }, 2200);
+    }
+
+    function getActiveDeck() {
+      return state.decks.find(d => d.id === state.activeDeckId) || state.decks[0];
+    }
+
+    function isDueOrReview(cardId) {
+      const rating = state.progress[cardId];
+      return !rating || rating === 'again' || rating === 'hard';
+    }
+
+    function rebuildSessionCards(resetIndex = true) {
+      const deck = getActiveDeck();
+      if (!deck) return;
+
+      let list = [...deck.cards];
+      if (state.filterMode === 'review') {
+        list = list.filter(c => isDueOrReview(c.id));
+      }
+
+      if (state.shuffled) {
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+      }
+
+      state.sessionDeckOrder = list;
+      if (resetIndex) {
+        state.currentIndex = 0;
+        state.isFlipped = false;
+        state.showSummary = false;
+      } else if (state.currentIndex >= list.length) {
+        state.currentIndex = Math.max(0, list.length - 1);
+      }
+    }
+
+    function getCurrentCard() {
+      return state.sessionDeckOrder[state.currentIndex] || null;
+    }
+
+    /**
+     * Render external image with instant SVG fallback.
+     */
+    function renderVisual(container, card) {
+      const fallback = SVG_LIBRARY[card.icon] || SVG_LIBRARY.book;
+      if (card.imageUrl && card.imageUrl.trim() !== '') {
+        container.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = card.imageUrl.trim();
+        img.alt = card.translation;
+        img.className = 'w-full h-full object-cover rounded-lg';
+        img.onerror = () => {
+          container.innerHTML = fallback;
+        };
+        container.appendChild(img);
+      } else {
+        container.innerHTML = fallback;
+      }
+    }
+
+    /**
+     * Audio playback: external audio clip first, then Web Speech API fallback.
+     */
+    function stopAllAudio() {
+      if (activeAudioElement) {
+        activeAudioElement.pause();
+        activeAudioElement = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      document.querySelectorAll('.is-speaking').forEach(el => el.classList.remove('is-speaking'));
+    }
+
+    function playPronunciation(text, customAudioUrl, triggerEl) {
+      stopAllAudio();
+      const deck = getActiveDeck();
+      if (triggerEl) triggerEl.classList.add('is-speaking');
+
+      const done = () => {
+        if (triggerEl) triggerEl.classList.remove('is-speaking');
+      };
+
+      if (customAudioUrl && customAudioUrl.trim() !== '') {
+        try {
+          const audio = new Audio(customAudioUrl.trim());
+          audio.playbackRate = state.playbackRate;
+          activeAudioElement = audio;
+          audio.onended = done;
+          audio.onerror = () => {
+            done();
+            speakText(text, deck.langCode, triggerEl);
+          };
+          audio.play().catch(() => {
+            done();
+            speakText(text, deck.langCode, triggerEl);
+          });
+          return;
+        } catch (_) {
+          done();
+        }
+      }
+
+      speakText(text, deck.langCode, triggerEl);
+    }
+
+    function speakText(text, langCode, triggerEl) {
+      if (!('speechSynthesis' in window)) {
+        if (triggerEl) triggerEl.classList.remove('is-speaking');
+        showToast('Speech synthesis is unavailable in this browser.');
+        return;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = langCode || 'es-ES';
+      utterance.rate = state.playbackRate;
+
+      const voices = window.speechSynthesis.getVoices();
+      const exact = voices.find(v => v.lang.toLowerCase() === utterance.lang.toLowerCase());
+      const partial = voices.find(v => v.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2).toLowerCase()));
+      if (exact) utterance.voice = exact;
+      else if (partial) utterance.voice = partial;
+
+      utterance.onend = () => {
+        if (triggerEl) triggerEl.classList.remove('is-speaking');
+      };
+      utterance.onerror = () => {
+        if (triggerEl) triggerEl.classList.remove('is-speaking');
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    /**
+     * Rendering
+     */
+    function renderDeckTabs() {
+      const container = document.getElementById('deck-tabs');
+      container.innerHTML = '';
+
+      state.decks.forEach(deck => {
+        const active = deck.id === state.activeDeckId;
+        const mastered = deck.cards.filter(c => state.progress[c.id] === 'easy').length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `shrink-0 px-3 py-1 rounded-lg text-xs font-medium tabular-nums transition border ${
+          active
+            ? 'bg-ink dark:bg-ink-dark text-paper dark:text-paper-dark border-ink dark:border-ink-dark'
+            : 'bg-stock dark:bg-stock-dark text-ink-muted dark:text-ink-darkMuted border-rule dark:border-rule-dark hover:text-ink dark:hover:text-ink-dark'
+        }`;
+        btn.textContent = `${deck.name} (${mastered}/${deck.cards.length})`;
+        btn.onclick = () => {
+          state.activeDeckId = deck.id;
+          rebuildSessionCards(true);
+          saveState();
+          renderAll();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderMetaAndFilters() {
+      const deck = getActiveDeck();
+      const total = deck.cards.length;
+      const mastered = deck.cards.filter(c => state.progress[c.id] === 'easy').length;
+      const dueCount = deck.cards.filter(c => isDueOrReview(c.id)).length;
+      const sessionLen = state.sessionDeckOrder.length;
+      const pos = sessionLen > 0 ? Math.min(state.currentIndex + 1, sessionLen) : 0;
+
+      document.getElementById('deck-meta-label').textContent = state.showSummary
+        ? `${deck.name} · Review complete`
+        : `${deck.name} · Card ${pos} of ${sessionLen}`;
+      document.getElementById('deck-mastery-label').textContent = `${mastered} of ${total} mastered`;
+
+      const pct = sessionLen > 0 ? (state.showSummary ? 100 : (pos / sessionLen) * 100) : 0;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+
+      document.getElementById('count-all').textContent = total;
+      document.getElementById('count-review').textContent = dueCount;
+
+      const btnAll = document.getElementById('filter-all');
+      const btnRev = document.getElementById('filter-review');
+      const activeCls = 'px-2.5 py-1 rounded-md font-medium tabular-nums transition bg-stock dark:bg-stock-dark text-ink dark:text-ink-dark border border-rule dark:border-rule-dark';
+      const inactiveCls = 'px-2.5 py-1 rounded-md font-medium tabular-nums transition text-ink-muted dark:text-ink-darkMuted hover:text-ink dark:hover:text-ink-dark border border-transparent';
+
+      btnAll.className = state.filterMode === 'all' ? activeCls : inactiveCls;
+      btnRev.className = state.filterMode === 'review' ? activeCls : inactiveCls;
+
+      document.getElementById('shuffle-label').textContent = state.shuffled ? 'Order: Shuffled' : 'Order: Sequential';
+      document.getElementById('speed-label').textContent = `${state.playbackRate.toFixed(1)}×`;
+    }
+
+    function applyStatusBadge(el, rating) {
+      const map = {
+        again: { label: 'Again', cls: 'border-rose-200 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300' },
+        hard: { label: 'Hard', cls: 'border-amber-200 dark:border-amber-900/70 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300' },
+        good: { label: 'Good', cls: 'border-sky-200 dark:border-sky-900/70 bg-sky-50/70 dark:bg-sky-950/30 text-sky-800 dark:text-sky-300' },
+        easy: { label: 'Easy · Mastered', cls: 'border-emerald-200 dark:border-emerald-900/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300' }
+      };
+      const entry = map[rating] || { label: 'New', cls: 'border-rule dark:border-rule-dark bg-paper dark:bg-paper-dark text-ink-muted dark:text-ink-darkMuted' };
+      el.textContent = entry.label;
+      el.className = `px-2 py-0.5 rounded text-[11px] font-medium border ${entry.cls}`;
+    }
+
+    function renderCard() {
+      const wrapper = document.getElementById('card-wrapper');
+      const navControls = document.getElementById('nav-controls');
+      const summary = document.getElementById('summary-screen');
+      const inner = document.getElementById('flashcard-inner');
+
+      const deck = getActiveDeck();
+      const card = getCurrentCard();
+
+      if (state.showSummary || !card) {
+        wrapper.classList.add('hidden');
+        navControls.classList.add('hidden');
+        summary.classList.remove('hidden');
+        summary.classList.add('flex');
+
+        const counts = { again: 0, hard: 0, good: 0, easy: 0 };
+        deck.cards.forEach(c => {
+          const r = state.progress[c.id];
+          if (r && counts[r] !== undefined) counts[r]++;
+        });
+
+        document.getElementById('stat-again').textContent = counts.again;
+        document.getElementById('stat-hard').textContent = counts.hard;
+        document.getElementById('stat-good').textContent = counts.good;
+        document.getElementById('stat-easy').textContent = counts.easy;
+
+        if (!card && state.filterMode === 'review') {
+          document.getElementById('summary-title').textContent = 'No Due or Review Cards';
+          document.getElementById('summary-subtitle').textContent = `Every card in ${deck.name} is marked Good or Easy. Switch to All to browse the full deck.`;
+        } else {
+          document.getElementById('summary-title').textContent = `${deck.name} Deck Complete`;
+          document.getElementById('summary-subtitle').textContent = 'You reached the end of this session. Restart the deck or focus on cards marked Again or Hard.';
+        }
+        return;
+      }
+
+      summary.classList.add('hidden');
+      summary.classList.remove('flex');
+      wrapper.classList.remove('hidden');
+      navControls.classList.remove('hidden');
+
+      inner.classList.toggle('is-flipped', state.isFlipped);
+
+      // Front
+      document.getElementById('front-lang-label').textContent = deck.name;
+      document.getElementById('front-category').textContent = card.category || 'General';
+      applyStatusBadge(document.getElementById('front-status-badge'), state.progress[card.id]);
+      document.getElementById('front-word').textContent = card.word;
+      document.getElementById('front-phonetic').textContent = card.phonetic || '';
+      renderVisual(document.getElementById('front-visual-container'), card);
+
+      const imgSrcLabel = card.imageUrl ? 'External image' : 'Line illustration';
+      const audSrcLabel = card.audioUrl ? 'External audio clip' : 'Speech synthesis';
+      document.getElementById('front-media-note').textContent = `${imgSrcLabel} · ${audSrcLabel}`;
+
+      // Back
+      document.getElementById('back-pos').textContent = card.pos || 'Entry';
+      document.getElementById('back-word').textContent = card.word;
+      document.getElementById('back-phonetic').textContent = card.phonetic || '';
+      document.getElementById('back-translation').textContent = card.translation;
+      document.getElementById('back-example-target').textContent = card.exampleTarget || card.word;
+      document.getElementById('back-example-en').textContent = card.exampleEn || card.translation;
+      renderVisual(document.getElementById('back-visual-container'), card);
+
+      const prevBtn = document.getElementById('btn-prev');
+      prevBtn.disabled = state.currentIndex === 0;
+      prevBtn.classList.toggle('opacity-40', state.currentIndex === 0);
+    }
+
+    function renderAll() {
+      renderDeckTabs();
+      renderMetaAndFilters();
+      renderCard();
+    }
+
+    /**
+     * Navigation & Rating Actions
+     */
+    function flipCard() {
+      if (state.showSummary || !getCurrentCard()) return;
+      state.isFlipped = !state.isFlipped;
+      renderCard();
+    }
+
+    function nextCard() {
+      if (state.showSummary) return;
+      if (state.currentIndex + 1 < state.sessionDeckOrder.length) {
+        state.currentIndex++;
+        state.isFlipped = false;
+        renderMetaAndFilters();
+        renderCard();
+      } else {
+        state.showSummary = true;
+        renderMetaAndFilters();
+        renderCard();
+      }
+    }
+
+    function prevCard() {
+      if (state.showSummary) {
+        state.showSummary = false;
+        renderMetaAndFilters();
+        renderCard();
+        return;
+      }
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        state.isFlipped = false;
+        renderMetaAndFilters();
+        renderCard();
+      }
+    }
+
+    function rateCurrentCard(rating) {
+      const card = getCurrentCard();
+      if (!card) return;
+      state.progress[card.id] = rating;
+      saveState();
+      nextCard();
+    }
+
+    /**
+     * Card Editor Modal
+     */
+    function openCardModal(isEdit) {
+      const modal = document.getElementById('modal-editor');
+      const deleteBtn = document.getElementById('btn-delete-card');
+      const card = isEdit ? getCurrentCard() : null;
+
+      if (isEdit && card) {
+        document.getElementById('editor-modal-title').textContent = 'Edit Flashcard';
+        document.getElementById('edit-card-id').value = card.id;
+        document.getElementById('input-word').value = card.word;
+        document.getElementById('input-phonetic').value = card.phonetic || '';
+        document.getElementById('input-translation').value = card.translation;
+        document.getElementById('input-pos').value = card.pos || '';
+        document.getElementById('input-category').value = card.category || '';
+        document.getElementById('input-icon').value = card.icon || 'book';
+        document.getElementById('input-example-target').value = card.exampleTarget || '';
+        document.getElementById('input-example-en').value = card.exampleEn || '';
+        document.getElementById('input-image-url').value = card.imageUrl || '';
+        document.getElementById('input-audio-url').value = card.audioUrl || '';
+        deleteBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('editor-modal-title').textContent = `New Card · ${getActiveDeck().name}`;
+        document.getElementById('card-form').reset();
+        document.getElementById('edit-card-id').value = '';
+        deleteBtn.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('input-word').focus();
+    }
+
+    function closeCardModal() {
+      const modal = document.getElementById('modal-editor');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * JSON & CSV Parser
+     */
+    function parseCSVRow(row) {
+      const out = [];
+      let cur = '';
+      let quoted = false;
+      for (let i = 0; i < row.length; i++) {
+        const ch = row[i];
+        if (ch === '"') {
+          if (quoted && row[i + 1] === '"') {
+            cur += '"';
+            i++;
+          } else {
+            quoted = !quoted;
+          }
+        } else if (ch === ',' && !quoted) {
+          out.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function parseDeckInput(raw) {
+      const text = raw.trim();
+      if (!text) throw new Error('Please paste JSON or CSV content first.');
+
+      if (text.startsWith('[') || text.startsWith('{')) {
+        const parsed = JSON.parse(text);
+        const items = Array.isArray(parsed) ? parsed : (parsed.cards || []);
+        if (!Array.isArray(items) || items.length === 0) {
+          throw new Error('JSON must contain at least one card object.');
+        }
+        const cards = items.map((item, i) => ({
+          id: item.id || `import-${Date.now()}-${i}`,
+          word: String(item.word || item.front || '').trim(),
+          phonetic: String(item.phonetic || item.romanization || '').trim(),
+          translation: String(item.translation || item.back || '').trim(),
+          pos: String(item.pos || item.partOfSpeech || 'Entry').trim(),
+          category: String(item.category || 'Custom').trim(),
+          exampleTarget: String(item.exampleTarget || item.example || '').trim(),
+          exampleEn: String(item.exampleEn || item.exampleTranslation || '').trim(),
+          icon: SVG_LIBRARY[item.icon] ? item.icon : 'book',
+          imageUrl: String(item.imageUrl || item.image || '').trim(),
+          audioUrl: String(item.audioUrl || item.audio || '').trim()
+        })).filter(c => c.word && c.translation);
+
+        if (!cards.length) throw new Error('Each card requires both "word" and "translation".');
+        return cards;
+      }
+
+      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) throw new Error('CSV requires a header row and at least one data row.');
+      const headers = parseCSVRow(lines[0]).map(h => h.toLowerCase());
+      const cards = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCSVRow(lines[i]);
+        const pick = (keys, fallbackIdx) => {
+          const idx = headers.findIndex(h => keys.includes(h));
+          return idx >= 0 ? (cols[idx] || '') : (fallbackIdx !== undefined ? (cols[fallbackIdx] || '') : '');
+        };
+        const word = pick(['word', 'front', 'target'], 0);
+        const phonetic = pick(['phonetic', 'romanization', 'pinyin', 'romaji'], 1);
+        const translation = pick(['translation', 'back', 'english', 'meaning'], 2);
+        if (!word || !translation) continue;
+
+        cards.push({
+          id: `csv-${Date.now()}-${i}`,
+          word,
+          phonetic,
+          translation,
+          pos: pick(['pos', 'partofspeech'], undefined) || 'Entry',
+          exampleTarget: pick(['exampletarget', 'example', 'sentence'], 3),
+          exampleEn: pick(['exampleen', 'exampletranslation'], 4),
+          imageUrl: pick(['imageurl', 'image', 'img'], 5),
+          audioUrl: pick(['audiourl', 'audio', 'sound'], 6),
+          category: pick(['category', 'topic'], 7) || 'Imported',
+          icon: 'book'
+        });
+      }
+
+      if (!cards.length) throw new Error('No valid rows found in CSV.');
+      return cards;
+    }
+
+    /**
+     * Event Wiring
+     */
+    function bindEvents() {
+      document.getElementById('card-wrapper').addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        flipCard();
+      });
+
+      document.getElementById('btn-flip').addEventListener('click', flipCard);
+      document.getElementById('btn-next').addEventListener('click', nextCard);
+      document.getElementById('btn-prev').addEventListener('click', prevCard);
+
+      document.getElementById('btn-audio-front').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const card = getCurrentCard();
+        if (card) playPronunciation(card.word, card.audioUrl, e.currentTarget);
+      });
+
+      document.getElementById('btn-audio-back').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const card = getCurrentCard();
+        if (card) playPronunciation(card.word, card.audioUrl, e.currentTarget);
+      });
+
+      document.getElementById('btn-audio-example').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const card = getCurrentCard();
+        if (card) playPronunciation(card.exampleTarget || card.word, '', e.currentTarget);
+      });
+
+      document.querySelectorAll('.rate-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          rateCurrentCard(btn.dataset.rate);
+        });
+      });
+
+      document.getElementById('filter-all').addEventListener('click', () => {
+        state.filterMode = 'all';
+        rebuildSessionCards(true);
+        renderAll();
+      });
+
+      document.getElementById('filter-review').addEventListener('click', () => {
+        state.filterMode = 'review';
+        rebuildSessionCards(true);
+        renderAll();
+      });
+
+      document.getElementById('btn-shuffle').addEventListener('click', () => {
+        state.shuffled = !state.shuffled;
+        rebuildSessionCards(true);
+        renderAll();
+        showToast(state.shuffled ? 'Cards shuffled' : 'Sequential order restored');
+      });
+
+      document.getElementById('speed-toggle').addEventListener('click', () => {
+        state.playbackRate = state.playbackRate === 1.0 ? 0.7 : 1.0;
+        saveState();
+        renderMetaAndFilters();
+        showToast(`Speech speed set to ${state.playbackRate.toFixed(1)}×`);
+      });
+
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const dark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('polyglot_editorial_theme', dark ? 'dark' : 'light');
+      });
+
+      document.getElementById('btn-restart-all').addEventListener('click', () => {
+        state.filterMode = 'all';
+        rebuildSessionCards(true);
+        renderAll();
+      });
+
+      document.getElementById('btn-study-review-only').addEventListener('click', () => {
+        state.filterMode = 'review';
+        rebuildSessionCards(true);
+        renderAll();
+      });
+
+      document.getElementById('btn-reset-progress').addEventListener('click', () => {
+        const deck = getActiveDeck();
+        deck.cards.forEach(c => delete state.progress[c.id]);
+        saveState();
+        rebuildSessionCards(true);
+        renderAll();
+        showToast(`Reset ratings for ${deck.name}`);
+      });
+
+      // Editor Modal
+      document.getElementById('btn-open-editor').addEventListener('click', () => openCardModal(false));
+      document.getElementById('btn-edit-current').addEventListener('click', () => {
+        if (getCurrentCard()) openCardModal(true);
+      });
+      document.getElementById('btn-close-editor').addEventListener('click', closeCardModal);
+      document.getElementById('btn-cancel-editor').addEventListener('click', closeCardModal);
+
+      document.getElementById('card-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const deck = getActiveDeck();
+        const editId = document.getElementById('edit-card-id').value;
+        const word = document.getElementById('input-word').value.trim();
+        const translation = document.getElementById('input-translation').value.trim();
+        if (!word || !translation) {
+          showToast('Target word and English meaning are required.');
+          return;
+        }
+
+        const entry = {
+          id: editId || `${deck.id}-${Date.now()}`,
+          word,
+          phonetic: document.getElementById('input-phonetic').value.trim(),
+          translation,
+          pos: document.getElementById('input-pos').value.trim() || 'Entry',
+          category: document.getElementById('input-category').value.trim() || 'Custom',
+          icon: document.getElementById('input-icon').value,
+          exampleTarget: document.getElementById('input-example-target').value.trim(),
+          exampleEn: document.getElementById('input-example-en').value.trim(),
+          imageUrl: document.getElementById('input-image-url').value.trim(),
+          audioUrl: document.getElementById('input-audio-url').value.trim()
+        };
+
+        if (editId) {
+          const idx = deck.cards.findIndex(c => c.id === editId);
+          if (idx >= 0) deck.cards[idx] = { ...deck.cards[idx], ...entry };
+          showToast('Card updated');
+        } else {
+          deck.cards.push(entry);
+          showToast('Card added to deck');
+        }
+
+        saveState();
+        rebuildSessionCards(!editId);
+        renderAll();
+        closeCardModal();
+      });
+
+      document.getElementById('btn-delete-card').addEventListener('click', () => {
+        const deck = getActiveDeck();
+        const editId = document.getElementById('edit-card-id').value;
+        if (!editId) return;
+        deck.cards = deck.cards.filter(c => c.id !== editId);
+        delete state.progress[editId];
+        saveState();
+        rebuildSessionCards(false);
+        renderAll();
+        closeCardModal();
+        showToast('Card removed');
+      });
+
+      // Import / Export Modal
+      const importModal = document.getElementById('modal-import');
+      const closeImportModal = () => {
+        importModal.classList.add('hidden');
+        importModal.classList.remove('flex');
+      };
+
+      document.getElementById('btn-open-import').addEventListener('click', () => {
+        importModal.classList.remove('hidden');
+        importModal.classList.add('flex');
+      });
+      document.getElementById('btn-close-import').addEventListener('click', closeImportModal);
+      document.getElementById('btn-cancel-import').addEventListener('click', closeImportModal);
+
+      document.getElementById('import-target-mode').addEventListener('change', (e) => {
+        const isNew = e.target.value === 'new';
+        document.getElementById('new-deck-meta').classList.toggle('hidden', !isNew);
+        document.getElementById('new-deck-name-wrap').classList.toggle('hidden', !isNew);
+      });
+
+      document.getElementById('import-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          document.getElementById('import-textarea').value = ev.target.result;
+          showToast(`Loaded ${file.name}`);
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btn-load-sample-json').addEventListener('click', () => {
+        document.getElementById('import-textarea').value = JSON.stringify([
+          {
+            word: 'La bibliothèque',
+            phonetic: '/la bi.bli.ɔ.tɛk/',
+            translation: 'The library',
+            pos: 'Noun phrase',
+            category: 'Places',
+            exampleTarget: 'Je vais étudier à la bibliothèque.',
+            exampleEn: 'I am going to study at the library.',
+            icon: 'book',
+            imageUrl: '',
+            audioUrl: ''
+          }
+        ], null, 2);
+      });
+
+      document.getElementById('btn-load-sample-csv').addEventListener('click', () => {
+        document.getElementById('import-textarea').value =
+`word,phonetic,translation,exampleTarget,exampleEn,imageUrl,audioUrl,category
+La biblioteca,/la bi.βljoˈte.ka/,The library,Voy a leer en la biblioteca.,I am going to read in the library.,,,Places`;
+      });
+
+      document.getElementById('btn-export-deck').addEventListener('click', () => {
+        const deck = getActiveDeck();
+        const json = JSON.stringify(deck.cards, null, 2);
+        document.getElementById('import-textarea').value = json;
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${deck.name.toLowerCase().replace(/\s+/g, '-')}-deck.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${deck.name} JSON`);
+      });
+
+      document.getElementById('btn-run-import').addEventListener('click', () => {
+        try {
+          const cards = parseDeckInput(document.getElementById('import-textarea').value);
+          const mode = document.getElementById('import-target-mode').value;
+
+          if (mode === 'new') {
+            const name = document.getElementById('import-deck-name').value.trim();
+            if (!name) {
+              showToast('Please enter a title for the new deck.');
+              return;
+            }
+            const langCode = document.getElementById('import-lang-code').value;
+            const newDeck = {
+              id: `deck-${Date.now()}`,
+              name,
+              langCode,
+              cards
+            };
+            state.decks.push(newDeck);
+            state.activeDeckId = newDeck.id;
+          } else {
+            getActiveDeck().cards.push(...cards);
+          }
+
+          saveState();
+          rebuildSessionCards(true);
+          renderAll();
+          closeImportModal();
+          showToast(`Imported ${cards.length} card${cards.length === 1 ? '' : 's'}`);
+        } catch (err) {
+          showToast(err.message || 'Could not parse deck data.');
+        }
+      });
+
+      // Keyboard Navigation & Shortcuts
+      document.addEventListener('keydown', (e) => {
+        const tag = document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+          if (e.key === 'Escape') {
+            closeCardModal();
+            closeImportModal();
+          }
+          return;
+        }
+
+        if (e.key === 'Escape') {
+          closeCardModal();
+          closeImportModal();
+          return;
+        }
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          flipCard();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          nextCard();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          prevCard();
+        } else if (e.key.toLowerCase() === 'a') {
+          const card = getCurrentCard();
+          if (card) playPronunciation(card.word, card.audioUrl, document.getElementById('btn-audio-front'));
+        } else if (state.isFlipped && ['1', '2', '3', '4'].includes(e.key)) {
+          const ratings = { '1': 'again', '2': 'hard', '3': 'good', '4': 'easy' };
+          rateCurrentCard(ratings[e.key]);
+        }
+      });
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      rebuildSessionCards(true);
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
