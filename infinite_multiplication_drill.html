@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MULT // Infinite Multiplication Drill</title>
+    
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cobalt: '#0033FF',
+                        surface: '#0A0A0A',
+                        hairline: '#1F1F1F',
+                        muted: '#737373',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Editorial Swiss / Brutalist Base Styles */
+        :root {
+            --bg-primary: #000000;
+            --text-primary: #FFFFFF;
+            --text-muted: #737373;
+            --border-color: #1F1F1F;
+            --accent: #0033FF;
+            --error: #FF2A2A;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            font-variant-numeric: tabular-nums;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .tabular {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Remove number input spinners */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* Sharp, immediate animations */
+        @keyframes shakeHorizontal {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        .animate-error-shake {
+            animation: shakeHorizontal 0.28s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        @keyframes pulseCobalt {
+            0% { border-color: #0033FF; background-color: rgba(0, 51, 255, 0.12); }
+            100% { border-color: #1F1F1F; background-color: transparent; }
+        }
+
+        .animate-correct-flash {
+            animation: pulseCobalt 0.35s ease-out forwards;
+        }
+
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #262626;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-[#0033FF] selection:text-white">
+
+    <!-- Top Header & Difficulty Selector -->
+    <header class="w-full border-b border-[#1F1F1F]">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <!-- Brand / Title -->
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="inline-block w-2.5 h-2.5 bg-[#0033FF]"></span>
+                    <h1 class="font-mono text-sm tracking-widest uppercase font-semibold text-white">
+                        MULT // DRILL
+                    </h1>
+                </div>
+                <span class="md:hidden font-mono text-xs text-[#737373]" id="mobile-session-status">ACTIVE</span>
+            </div>
+
+            <!-- Difficulty Tiers (1-4 Keyboard Shortcuts) -->
+            <nav aria-label="Difficulty Selection" class="grid grid-cols-2 sm:flex items-center border border-[#1F1F1F] divide-y sm:divide-y-0 sm:divide-x divide-[#1F1F1F]">
+                <button type="button" data-tier="0" class="tier-btn px-3.5 py-2 text-left sm:text-center font-mono text-xs uppercase tracking-wider transition-colors duration-100 flex items-center justify-between sm:justify-center gap-2 bg-[#0033FF] text-white font-medium">
+                    <span class="opacity-60 text-[10px]">[1]</span>
+                    <span>1–12 Tables</span>
+                </button>
+                <button type="button" data-tier="1" class="tier-btn px-3.5 py-2 text-left sm:text-center font-mono text-xs uppercase tracking-wider transition-colors duration-100 flex items-center justify-between sm:justify-center gap-2 bg-black text-[#737373] hover:text-white">
+                    <span class="opacity-60 text-[10px]">[2]</span>
+                    <span>Up to 20×20</span>
+                </button>
+                <button type="button" data-tier="2" class="tier-btn px-3.5 py-2 text-left sm:text-center font-mono text-xs uppercase tracking-wider transition-colors duration-100 flex items-center justify-between sm:justify-center gap-2 bg-black text-[#737373] hover:text-white">
+                    <span class="opacity-60 text-[10px]">[3]</span>
+                    <span>2-Dig × 1-Dig</span>
+                </button>
+                <button type="button" data-tier="3" class="tier-btn px-3.5 py-2 text-left sm:text-center font-mono text-xs uppercase tracking-wider transition-colors duration-100 flex items-center justify-between sm:justify-center gap-2 bg-black text-[#737373] hover:text-white">
+                    <span class="opacity-60 text-[10px]">[4]</span>
+                    <span>2-Dig × 2-Dig</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Quiz Workspace -->
+    <main class="flex-1 flex flex-col justify-center max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        
+        <!-- Telemetry Bar -->
+        <section aria-label="Live Performance Telemetry" class="grid grid-cols-2 sm:grid-cols-4 border border-[#1F1F1F] divide-y sm:divide-y-0 sm:divide-x divide-[#1F1F1F] mb-10 sm:mb-16">
+            <div class="p-4 sm:p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="font-mono text-[11px] uppercase tracking-widest text-[#737373]">Streak</span>
+                    <span id="best-streak-badge" class="font-mono text-[10px] text-[#737373]">BEST: 0</span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span id="stat-streak" class="font-mono text-2xl sm:text-3xl font-semibold text-white tabular">0</span>
+                    <span id="streak-indicator" class="hidden w-1.5 h-1.5 bg-[#0033FF]"></span>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 flex flex-col justify-between">
+                <span class="font-mono text-[11px] uppercase tracking-widest text-[#737373]">Accuracy</span>
+                <div class="mt-2">
+                    <span id="stat-accuracy" class="font-mono text-2xl sm:text-3xl font-semibold text-white tabular">—</span>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 flex flex-col justify-between">
+                <span class="font-mono text-[11px] uppercase tracking-widest text-[#737373]">Avg Speed</span>
+                <div class="mt-2 flex items-baseline gap-1">
+                    <span id="stat-speed" class="font-mono text-2xl sm:text-3xl font-semibold text-white tabular">—</span>
+                    <span class="font-mono text-xs text-[#737373]">s/q</span>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="font-mono text-[11px] uppercase tracking-widest text-[#737373]">Solved</span>
+                    <button type="button" id="reset-stats-btn" class="font-mono text-[10px] uppercase tracking-wider text-[#737373] hover:text-white underline underline-offset-4 transition-colors">
+                        Reset
+                    </button>
+                </div>
+                <div class="mt-2">
+                    <span id="stat-solved" class="font-mono text-2xl sm:text-3xl font-semibold text-white tabular">0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Central Equation & Input Stage -->
+        <section id="arena-container" class="border border-[#1F1F1F] bg-black p-6 sm:p-14 transition-colors duration-150 relative">
+            
+            <!-- Top Meta Row inside Stage -->
+            <div class="flex items-center justify-between mb-8 sm:mb-12">
+                <div class="flex items-center gap-2">
+                    <span class="font-mono text-xs text-[#737373] uppercase tracking-widest" id="tier-label">TIER 01 // 1–12 TABLES</span>
+                </div>
+                <div class="font-mono text-xs text-[#737373] tabular" id="live-timer">0.0s</div>
+            </div>
+
+            <!-- Equation & Answer Input -->
+            <div class="flex flex-col items-center justify-center my-4 sm:my-8">
+                <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-5xl sm:text-7xl md:text-8xl font-mono font-semibold tracking-tight text-white tabular select-none">
+                    <span id="factor-a">12</span>
+                    <span class="text-[#0033FF] font-normal">×</span>
+                    <span id="factor-b">8</span>
+                    <span class="text-[#737373] font-normal">=</span>
+                </div>
+
+                <!-- Input Box -->
+                <div class="mt-8 sm:mt-10 w-full max-w-xs relative">
+                    <label for="answer-input" class="sr-only">Product Answer</label>
+                    <input 
+                        type="text" 
+                        inputmode="numeric" 
+                        pattern="[0-9]*"
+                        id="answer-input" 
+                        autocomplete="off" 
+                        autocorrect="off" 
+                        spellcheck="false"
+                        placeholder="?"
+                        class="w-full bg-black border-2 border-[#262626] focus:border-[#0033FF] focus:outline-none text-center font-mono text-4xl sm:text-6xl font-semibold text-white py-3 sm:py-4 px-4 tabular placeholder-[#262626] transition-colors duration-100 rounded-none"
+                    />
+                    
+                    <!-- Status / Correction Feedback Line -->
+                    <div id="feedback-bar" class="h-7 mt-3 flex items-center justify-center font-mono text-xs tracking-wider uppercase">
+                        <span id="feedback-text" class="text-[#737373]">TYPE ANSWER</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Controls Bar inside Stage -->
+            <div class="mt-8 sm:mt-12 pt-6 border-t border-[#1F1F1F] flex flex-col sm:flex-row items-center justify-between gap-4">
+                
+                <!-- Instant Auto-Submit Toggle -->
+                <button type="button" id="auto-submit-toggle" role="switch" aria-checked="true" class="flex items-center gap-3 group focus:outline-none">
+                    <span id="toggle-box" class="w-4 h-4 border border-[#0033FF] bg-[#0033FF] flex items-center justify-center transition-colors">
+                        <span id="toggle-dot" class="w-1.5 h-1.5 bg-white"></span>
+                    </span>
+                    <span class="font-mono text-xs uppercase tracking-wider text-white group-hover:text-white transition-colors">
+                        Instant Auto-Submit
+                    </span>
+                </button>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+                    <button type="button" id="skip-btn" class="px-4 py-2 border border-[#1F1F1F] hover:border-[#737373] font-mono text-xs uppercase tracking-wider text-[#737373] hover:text-white transition-colors">
+                        Skip [ESC]
+                    </button>
+                    <button type="button" id="submit-btn" class="px-5 py-2 bg-[#0033FF] hover:bg-[#0029CC] font-mono text-xs uppercase tracking-wider text-white font-medium transition-colors">
+                        Check [ENTER]
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Recent History Strip -->
+        <section aria-label="Recent Equations" class="mt-6 flex items-center justify-between border border-[#1F1F1F] px-4 py-3 overflow-x-auto">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-[#737373] shrink-0 mr-4">LOG //</span>
+            <div id="history-strip" class="flex items-center gap-4 font-mono text-xs text-[#737373] whitespace-nowrap">
+                <span>Awaiting first input...</span>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Minimalist Keyboard Shortcuts Footer -->
+    <footer class="w-full border-t border-[#1F1F1F] py-4">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] text-[#737373]">
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <span><strong class="text-white font-normal">[0–9]</strong> INPUT</span>
+                <span><strong class="text-white font-normal">[ENTER]</strong> SUBMIT</span>
+                <span><strong class="text-white font-normal">[ESC]</strong> SKIP / REVEAL</span>
+                <span><strong class="text-white font-normal">[1–4]</strong> TIER</span>
+                <span><strong class="text-white font-normal">[TAB]</strong> CYCLE TIER</span>
+            </div>
+            <div class="uppercase tracking-widest text-[10px]">
+                INFINITE STREAM
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        (function() {
+            // Difficulty Configurations
+            const TIERS = [
+                {
+                    id: 0,
+                    name: 'TIER 01 // 1–12 TABLES',
+                    generate: () => {
+                        const a = randInt(2, 12);
+                        const b = randInt(2, 12);
+                        return { a, b };
+                    }
+                },
+                {
+                    id: 1,
+                    name: 'TIER 02 // UP TO 20×20',
+                    generate: () => {
+                        // Bias slightly toward 11-20 so it's distinct from 1-12
+                        const a = Math.random() < 0.7 ? randInt(11, 20) : randInt(3, 12);
+                        const b = randInt(3, 20);
+                        return { a, b };
+                    }
+                },
+                {
+                    id: 2,
+                    name: 'TIER 03 // 2-DIGIT × 1-DIGIT',
+                    generate: () => {
+                        const a = randInt(12, 99);
+                        const b = randInt(3, 9);
+                        return Math.random() < 0.5 ? { a, b } : { a: b, b: a };
+                    }
+                },
+                {
+                    id: 3,
+                    name: 'TIER 04 // 2-DIGIT × 2-DIGIT',
+                    generate: () => {
+                        const a = randInt(11, 99);
+                        const b = randInt(11, 99);
+                        return { a, b };
+                    }
+                }
+            ];
+
+            // Application State
+            const state = {
+                tierIndex: 0,
+                currentA: 0,
+                currentB: 0,
+                lastPairKey: '',
+                autoSubmit: true,
+                questionStartTime: performance.now(),
+                hadErrorOnCurrent: false,
+                isLockedTransition: false,
+                
+                // Telemetry
+                streak: 0,
+                bestStreak: 0,
+                totalSolved: 0,
+                totalAttempts: 0,
+                totalCorrectFirstTry: 0,
+                totalTimeMs: 0,
+                history: []
+            };
+
+            // DOM References
+            const elFactorA = document.getElementById('factor-a');
+            const elFactorB = document.getElementById('factor-b');
+            const elInput = document.getElementById('answer-input');
+            const elArena = document.getElementById('arena-container');
+            const elFeedbackText = document.getElementById('feedback-text');
+            const elTierLabel = document.getElementById('tier-label');
+            const elLiveTimer = document.getElementById('live-timer');
+            const elHistoryStrip = document.getElementById('history-strip');
+
+            // Telemetry DOM
+            const elStatStreak = document.getElementById('stat-streak');
+            const elBestStreakBadge = document.getElementById('best-streak-badge');
+            const elStreakIndicator = document.getElementById('streak-indicator');
+            const elStatAccuracy = document.getElementById('stat-accuracy');
+            const elStatSpeed = document.getElementById('stat-speed');
+            const elStatSolved = document.getElementById('stat-solved');
+
+            // Controls DOM
+            const tierButtons = document.querySelectorAll('.tier-btn');
+            const autoSubmitToggle = document.getElementById('auto-submit-toggle');
+            const toggleBox = document.getElementById('toggle-box');
+            const toggleDot = document.getElementById('toggle-dot');
+            const skipBtn = document.getElementById('skip-btn');
+            const submitBtn = document.getElementById('submit-btn');
+            const resetStatsBtn = document.getElementById('reset-stats-btn');
+
+            // Utility: Random Integer Inclusive
+            function randInt(min, max) {
+                return Math.floor(Math.random() * (max - min + 1)) + min;
+            }
+
+            // Generate New Question (preventing immediate duplicate)
+            function nextQuestion() {
+                state.isLockedTransition = false;
+                state.hadErrorOnCurrent = false;
+
+                const generator = TIERS[state.tierIndex].generate;
+                let pair = generator();
+                let key = `${pair.a}x${pair.b}`;
+                let safety = 0;
+
+                while (key === state.lastPairKey && safety < 10) {
+                    pair = generator();
+                    key = `${pair.a}x${pair.b}`;
+                    safety++;
+                }
+
+                state.lastPairKey = key;
+                state.currentA = pair.a;
+                state.currentB = pair.b;
+
+                elFactorA.textContent = pair.a;
+                elFactorB.textContent = pair.b;
+                elInput.value = '';
+                elInput.classList.remove('border-[#FF2A2A]', 'border-[#0033FF]');
+                setFeedback('TYPE ANSWER', 'muted');
+
+                state.questionStartTime = performance.now();
+                focusInput();
+            }
+
+            // Focus helper
+            function focusInput() {
+                if (document.activeElement !== elInput) {
+                    elInput.focus();
+                }
+            }
+
+            // Feedback helper
+            function setFeedback(text, type = 'muted') {
+                elFeedbackText.textContent = text;
+                elFeedbackText.className = '';
+                if (type === 'error') {
+                    elFeedbackText.classList.add('text-[#FF2A2A]', 'font-semibold');
+                } else if (type === 'success') {
+                    elFeedbackText.classList.add('text-[#0033FF]', 'font-semibold');
+                } else {
+                    elFeedbackText.classList.add('text-[#737373]');
+                }
+            }
+
+            // Evaluate Answer
+            function evaluateSubmission(isAuto = false) {
+                if (state.isLockedTransition) return;
+
+                const raw = elInput.value.trim();
+                if (raw === '') return;
+
+                const numericVal = parseInt(raw, 10);
+                const expected = state.currentA * state.currentB;
+
+                if (numericVal === expected) {
+                    handleCorrect(expected);
+                } else if (!isAuto) {
+                    handleWrong(numericVal, expected);
+                }
+            }
+
+            // Handle Correct Answer
+            function handleCorrect(expected) {
+                state.isLockedTransition = true;
+                const elapsedMs = performance.now() - state.questionStartTime;
+
+                // Update metrics
+                state.totalSolved++;
+                state.totalAttempts++;
+                state.totalTimeMs += elapsedMs;
+
+                if (!state.hadErrorOnCurrent) {
+                    state.streak++;
+                    state.totalCorrectFirstTry++;
+                    if (state.streak > state.bestStreak) {
+                        state.bestStreak = state.streak;
+                    }
+                }
+
+                // Log history
+                addHistoryItem(state.currentA, state.currentB, expected, elapsedMs, !state.hadErrorOnCurrent);
+                updateTelemetryUI();
+
+                // Crisp cobalt flash
+                elArena.classList.remove('animate-correct-flash');
+                void elArena.offsetWidth; // trigger reflow
+                elArena.classList.add('animate-correct-flash');
+                
+                elInput.classList.add('border-[#0033FF]');
+                setFeedback(`CORRECT // ${(elapsedMs / 1000).toFixed(2)}S`, 'success');
+
+                // Immediate transition to next question
+                setTimeout(() => {
+                    nextQuestion();
+                }, 140);
+            }
+
+            // Handle Wrong Answer
+            function handleWrong(given, expected) {
+                state.hadErrorOnCurrent = true;
+                state.streak = 0;
+                state.totalAttempts++;
+                updateTelemetryUI();
+
+                // Crimson shake
+                elArena.classList.remove('animate-error-shake');
+                void elArena.offsetWidth;
+                elArena.classList.add('animate-error-shake');
+
+                elInput.classList.add('border-[#FF2A2A]');
+                setFeedback(`INCORRECT (${given}) — TRY AGAIN OR [ESC]`, 'error');
+                
+                // Select text so user can immediately overwrite
+                elInput.select();
+            }
+
+            // Skip / Reveal current question
+            function skipQuestion() {
+                if (state.isLockedTransition) return;
+                const expected = state.currentA * state.currentB;
+                state.streak = 0;
+                state.totalAttempts++;
+                updateTelemetryUI();
+
+                addHistoryItem(state.currentA, state.currentB, expected, null, false, true);
+                setFeedback(`SKIPPED: ${state.currentA} × ${state.currentB} = ${expected}`, 'error');
+                
+                state.isLockedTransition = true;
+                setTimeout(() => {
+                    nextQuestion();
+                }, 650);
+            }
+
+            // Update Telemetry Display
+            function updateTelemetryUI() {
+                elStatStreak.textContent = state.streak;
+                elBestStreakBadge.textContent = `BEST: ${state.bestStreak}`;
+
+                if (state.streak >= 3) {
+                    elStreakIndicator.classList.remove('hidden');
+                    elStatStreak.classList.add('text-[#0033FF]');
+                    elStatStreak.classList.remove('text-white');
+                } else {
+                    elStreakIndicator.classList.add('hidden');
+                    elStatStreak.classList.remove('text-[#0033FF]');
+                    elStatStreak.classList.add('text-white');
+                }
+
+                if (state.totalAttempts > 0) {
+                    const acc = Math.round((state.totalCorrectFirstTry / state.totalAttempts) * 100);
+                    elStatAccuracy.textContent = `${acc}%`;
+                } else {
+                    elStatAccuracy.textContent = '—';
+                }
+
+                if (state.totalSolved > 0) {
+                    const avgSec = (state.totalTimeMs / state.totalSolved / 1000).toFixed(2);
+                    elStatSpeed.textContent = avgSec;
+                } else {
+                    elStatSpeed.textContent = '—';
+                }
+
+                elStatSolved.textContent = state.totalSolved;
+            }
+
+            // Add entry to recent history strip
+            function addHistoryItem(a, b, ans, ms, clean, skipped = false) {
+                state.history.unshift({ a, b, ans, ms, clean, skipped });
+                if (state.history.length > 8) state.history.pop();
+
+                elHistoryStrip.innerHTML = state.history.map((item, idx) => {
+                    const timeStr = item.skipped ? 'SKIP' : `${(item.ms / 1000).toFixed(1)}s`;
+                    const statusColor = item.skipped 
+                        ? 'text-[#FF2A2A]' 
+                        : (item.clean ? 'text-white' : 'text-[#737373]');
+                    const accentDot = item.clean && !item.skipped ? '<span class="text-[#0033FF]">●</span> ' : '';
+                    
+                    return `
+                        <div class="inline-flex items-center gap-1.5 ${idx === 0 ? 'opacity-100' : 'opacity-60'}">
+                            ${accentDot}
+                            <span class="${statusColor}">${item.a}×${item.b}=${item.ans}</span>
+                            <span class="text-[10px] text-[#737373]">(${timeStr})</span>
+                        </div>
+                    `;
+                }).join('<span class="text-[#262626]">/</span>');
+            }
+
+            // Set Difficulty Tier
+            function setTier(index) {
+                if (index < 0 || index >= TIERS.length) return;
+                state.tierIndex = index;
+                elTierLabel.textContent = TIERS[index].name;
+
+                tierButtons.forEach((btn, idx) => {
+                    if (idx === index) {
+                        btn.classList.remove('bg-black', 'text-[#737373]', 'hover:text-white');
+                        btn.classList.add('bg-[#0033FF]', 'text-white', 'font-medium');
+                    } else {
+                        btn.classList.remove('bg-[#0033FF]', 'text-white', 'font-medium');
+                        btn.classList.add('bg-black', 'text-[#737373]', 'hover:text-white');
+                    }
+                });
+
+                nextQuestion();
+            }
+
+            // Toggle Instant Auto-Submit
+            function toggleAutoSubmit() {
+                state.autoSubmit = !state.autoSubmit;
+                autoSubmitToggle.setAttribute('aria-checked', String(state.autoSubmit));
+
+                if (state.autoSubmit) {
+                    toggleBox.classList.remove('border-[#737373]', 'bg-black');
+                    toggleBox.classList.add('border-[#0033FF]', 'bg-[#0033FF]');
+                    toggleDot.classList.remove('hidden');
+                } else {
+                    toggleBox.classList.remove('border-[#0033FF]', 'bg-[#0033FF]');
+                    toggleBox.classList.add('border-[#737373]', 'bg-black');
+                    toggleDot.classList.add('hidden');
+                }
+                focusInput();
+            }
+
+            // Reset Session Stats
+            function resetStats() {
+                state.streak = 0;
+                state.bestStreak = 0;
+                state.totalSolved = 0;
+                state.totalAttempts = 0;
+                state.totalCorrectFirstTry = 0;
+                state.totalTimeMs = 0;
+                state.history = [];
+                elHistoryStrip.innerHTML = '<span>Session metrics cleared.</span>';
+                updateTelemetryUI();
+                nextQuestion();
+            }
+
+            // Live Timer Loop
+            function updateTimerLoop() {
+                if (!state.isLockedTransition) {
+                    const elapsed = (performance.now() - state.questionStartTime) / 1000;
+                    elLiveTimer.textContent = `${elapsed.toFixed(1)}s`;
+                }
+                requestAnimationFrame(updateTimerLoop);
+            }
+
+            // Input Event Listener (Sanitize & Instant Auto-Submit)
+            elInput.addEventListener('input', (e) => {
+                // Allow digits only
+                const cleaned = e.target.value.replace(/[^0-9]/g, '');
+                if (e.target.value !== cleaned) {
+                    e.target.value = cleaned;
+                }
+
+                elInput.classList.remove('border-[#FF2A2A]');
+
+                if (state.autoSubmit && cleaned.length > 0) {
+                    const expectedStr = String(state.currentA * state.currentB);
+                    if (cleaned.length === expectedStr.length && cleaned === expectedStr) {
+                        evaluateSubmission(true);
+                    }
+                }
+            });
+
+            // Keyboard Shortcuts
+            document.addEventListener('keydown', (e) => {
+                // Enter submits
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    evaluateSubmission(false);
+                    return;
+                }
+
+                // Escape skips
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    skipQuestion();
+                    return;
+                }
+
+                // Tab cycles difficulty tiers cleanly
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const nextTier = (state.tierIndex + 1) % TIERS.length;
+                    setTier(nextTier);
+                    return;
+                }
+
+                // Keys 1-4 switch difficulty when input is empty (so typing 14 doesn't switch tiers)
+                if (['1', '2', '3', '4'].includes(e.key) && elInput.value === '') {
+                    // Only trigger tier switch if user holds Alt/Ctrl OR if we want pure 1-4 when empty?
+                    // Note: If a question answer starts with 1-4 (e.g., 12), typing '1' should type '1'!
+                    // So we allow Alt+1..4 OR clicking the buttons, while keeping typing 100% unobstructed.
+                    if (e.altKey || e.ctrlKey || e.metaKey) {
+                        e.preventDefault();
+                        setTier(parseInt(e.key, 10) - 1);
+                        return;
+                    }
+                }
+
+                // Ensure any numeric keypress focuses the input automatically
+                if (/^[0-9]$/.test(e.key) && document.activeElement !== elInput) {
+                    elInput.focus();
+                }
+            });
+
+            // Button Listeners
+            tierButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.getAttribute('data-tier'), 10);
+                    setTier(idx);
+                });
+            });
+
+            autoSubmitToggle.addEventListener('click', toggleAutoSubmit);
+            skipBtn.addEventListener('click', skipQuestion);
+            submitBtn.addEventListener('click', () => evaluateSubmission(false));
+            resetStatsBtn.addEventListener('click', resetStats);
+
+            // Keep input focused when clicking neutral areas of the stage
+            elArena.addEventListener('click', (e) => {
+                if (e.target.tagName !== 'BUTTON') {
+                    focusInput();
+                }
+            });
+
+            // Initialize
+            window.addEventListener('load', () => {
+                nextQuestion();
+                requestAnimationFrame(updateTimerLoop);
+            });
+        })();
+    </script>
+</body>
+</html>
