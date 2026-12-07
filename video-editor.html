@@ -1,0 +1,2316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PREMIERE NLE // CORE</title>
+<style>
+  :root {
+    --bg-root: #000000;
+    --bg-panel: #121212;
+    --bg-sub: #1a1a1a;
+    --bg-hover: #242424;
+    --border: #2a2a2a;
+    --border-strong: #3a3a3a;
+    --accent: #7c6df2;
+    --accent-dim: rgba(124, 109, 242, 0.25);
+    --text-main: #e2e2e2;
+    --text-dim: #888888;
+    --text-muted: #555555;
+    --clip-video: #2b3a4a;
+    --clip-video-border: #486581;
+    --clip-title: #3b2d4a;
+    --clip-title-border: #684c85;
+    --clip-audio: #244034;
+    --clip-audio-border: #3d705a;
+    --danger: #d9534f;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: Consolas, "Courier New", monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: var(--bg-root);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    background: var(--bg-root);
+  }
+
+  .top-bar {
+    height: 28px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .brand-badge {
+    background: var(--accent);
+    color: #000;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    padding: 1px 5px;
+    font-size: 10px;
+  }
+
+  .status-msg {
+    font-family: var(--font-mono);
+    color: var(--text-dim);
+    font-size: 11px;
+  }
+
+  .upper-workspace {
+    display: grid;
+    grid-template-columns: 320px 1fr 240px;
+    height: 52%;
+    min-height: 260px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-left {
+    border-right: 1px solid var(--border);
+  }
+
+  .panel-right {
+    border-left: 1px solid var(--border);
+  }
+
+  .panel-header {
+    height: 28px;
+    background: var(--bg-sub);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--text-dim);
+  }
+
+  .tabs {
+    display: flex;
+    height: 100%;
+    gap: 2px;
+  }
+
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-dim);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0 10px;
+    cursor: pointer;
+    height: 100%;
+    text-transform: uppercase;
+  }
+
+  .tab-btn:hover {
+    color: var(--text-main);
+    background: var(--bg-hover);
+  }
+
+  .tab-btn.active {
+    color: var(--text-main);
+    border-bottom-color: var(--accent);
+    background: var(--bg-panel);
+  }
+
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+
+  .panel-body::-webkit-scrollbar,
+  .timeline-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .panel-body::-webkit-scrollbar-track,
+  .timeline-scroll::-webkit-scrollbar-track {
+    background: var(--bg-root);
+  }
+
+  .panel-body::-webkit-scrollbar-thumb,
+  .timeline-scroll::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+  }
+
+  .btn {
+    background: var(--bg-sub);
+    border: 1px solid var(--border-strong);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    padding: 4px 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .btn:hover {
+    background: var(--bg-hover);
+    border-color: #555;
+  }
+
+  .btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .btn-accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 600;
+  }
+
+  .btn-accent:hover {
+    background: #8e80f5;
+    border-color: #8e80f5;
+  }
+
+  .btn-danger {
+    border-color: #632b29;
+    color: #e57373;
+  }
+
+  .btn-danger:hover {
+    background: #3b1817;
+  }
+
+  .btn-sm {
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+
+  .bin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .drop-zone {
+    border: 1px dashed var(--border-strong);
+    background: var(--bg-root);
+    padding: 8px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 11px;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+
+  .drop-zone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--text-main);
+  }
+
+  .media-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .media-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-sub);
+    border: 1px solid var(--border);
+    padding: 5px 7px;
+    cursor: grab;
+  }
+
+  .media-item:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+  }
+
+  .media-info {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-right: 6px;
+  }
+
+  .media-name {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-main);
+  }
+
+  .media-meta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    padding: 1px 4px;
+    border: 1px solid var(--border-strong);
+    margin-right: 4px;
+    text-transform: uppercase;
+  }
+
+  .ec-empty {
+    color: var(--text-dim);
+    font-size: 11px;
+    padding: 20px 8px;
+    text-align: center;
+  }
+
+  .ec-group {
+    border: 1px solid var(--border);
+    background: var(--bg-sub);
+    margin-bottom: 8px;
+  }
+
+  .ec-group-title {
+    background: #161616;
+    padding: 4px 8px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .ec-row {
+    display: grid;
+    grid-template-columns: 88px 1fr 56px;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border-bottom: 1px solid #1f1f1f;
+  }
+
+  .ec-row:last-child {
+    border-bottom: none;
+  }
+
+  .ec-label {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .ec-slider {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 3px;
+    background: var(--bg-root);
+    cursor: pointer;
+  }
+
+  .ec-num, .ec-text, .ec-color {
+    background: var(--bg-root);
+    border: 1px solid var(--border-strong);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 2px 4px;
+    width: 100%;
+    text-align: right;
+  }
+
+  .ec-text {
+    color: var(--text-main);
+    text-align: left;
+    grid-column: span 2;
+  }
+
+  .ec-color {
+    padding: 0;
+    height: 20px;
+    cursor: pointer;
+  }
+
+  .monitor-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #080808;
+    overflow: hidden;
+  }
+
+  .canvas-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  #programCanvas {
+    background: #000000;
+    border: 1px solid var(--border);
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 16 / 9;
+    box-shadow: 0 0 0 1px #000;
+  }
+
+  .transport-bar {
+    height: 36px;
+    background: var(--bg-sub);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+  }
+
+  .tc-display {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+    background: var(--bg-root);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+  }
+
+  .tc-duration {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .transport-btns {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .transport-btns .btn {
+    font-family: var(--font-mono);
+    min-width: 28px;
+    height: 24px;
+    padding: 0 6px;
+  }
+
+  .right-split {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .meters-section {
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .meter-box {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    justify-content: center;
+    height: 110px;
+    background: var(--bg-root);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+  }
+
+  .meter-channel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    gap: 4px;
+  }
+
+  .meter-bar-bg {
+    width: 14px;
+    flex: 1;
+    background: #161616;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .meter-fill {
+    width: 100%;
+    height: 0%;
+    background: linear-gradient(to top, #3d705a 0%, #689f38 65%, #fbc02d 85%, #d9534f 96%);
+    transition: height 0.05s linear;
+  }
+
+  .meter-scale {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 82px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-dim);
+    padding-bottom: 14px;
+  }
+
+  .meter-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .export-section {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .export-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+  }
+
+  .export-val {
+    font-family: var(--font-mono);
+    color: var(--text-dim);
+    font-size: 11px;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--bg-root);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    width: 0%;
+    height: 100%;
+    background: var(--accent);
+  }
+
+  .timeline-panel {
+    flex: 1;
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .timeline-toolbar {
+    height: 30px;
+    background: var(--bg-sub);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    gap: 8px;
+  }
+
+  .tool-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .timeline-workspace {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .track-headers {
+    width: 130px;
+    flex-shrink: 0;
+    background: var(--bg-sub);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ruler-corner {
+    height: 24px;
+    border-bottom: 1px solid var(--border);
+    background: #141414;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .track-header {
+    border-bottom: 1px solid var(--border);
+    padding: 4px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .track-header.v-track {
+    height: 64px;
+  }
+
+  .track-header.a-track {
+    height: 54px;
+  }
+
+  .track-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .track-badge {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 11px;
+    color: var(--text-main);
+  }
+
+  .track-controls {
+    display: flex;
+    gap: 3px;
+  }
+
+  .t-toggle {
+    width: 18px;
+    height: 18px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    background: var(--bg-root);
+    border: 1px solid var(--border-strong);
+    color: var(--text-dim);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .t-toggle.on {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--text-main);
+  }
+
+  .t-toggle.muted {
+    background: #3b1817;
+    border-color: #8a3634;
+    color: #f28b82;
+  }
+
+  .timeline-scroll {
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    position: relative;
+    background: var(--bg-root);
+  }
+
+  .timeline-content {
+    position: relative;
+    height: 100%;
+    min-width: 100%;
+  }
+
+  .time-ruler {
+    height: 24px;
+    background: #141414;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    cursor: ew-resize;
+  }
+
+  #rulerCanvas {
+    display: block;
+    height: 24px;
+  }
+
+  .track-lane {
+    position: relative;
+    border-bottom: 1px solid var(--border);
+    background: #0b0b0b;
+  }
+
+  .track-lane.v-track {
+    height: 64px;
+  }
+
+  .track-lane.a-track {
+    height: 54px;
+    background: #090c0a;
+  }
+
+  .track-lane.drag-target {
+    background: #161522;
+  }
+
+  .tl-clip {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    background: var(--clip-video);
+    border: 1px solid var(--clip-video-border);
+    overflow: hidden;
+    cursor: grab;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2px 6px;
+  }
+
+  .tl-clip.type-title {
+    background: var(--clip-title);
+    border-color: var(--clip-title-border);
+  }
+
+  .tl-clip.type-audio {
+    background: var(--clip-audio);
+    border-color: var(--clip-audio-border);
+  }
+
+  .tl-clip.selected {
+    outline: 1px solid #ffffff;
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+    z-index: 5;
+  }
+
+  .tl-clip.razor-mode {
+    cursor: crosshair;
+  }
+
+  .clip-label {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #f0f0f0;
+    pointer-events: none;
+  }
+
+  .clip-sub {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: rgba(255,255,255,0.6);
+    pointer-events: none;
+  }
+
+  .trim-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    cursor: ew-resize;
+    z-index: 6;
+  }
+
+  .trim-handle:hover {
+    background: rgba(124, 109, 242, 0.7);
+  }
+
+  .trim-left {
+    left: 0;
+  }
+
+  .trim-right {
+    right: 0;
+  }
+
+  .playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--accent);
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .playhead-head {
+    position: absolute;
+    top: 0;
+    left: -5px;
+    width: 11px;
+    height: 12px;
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+  }
+
+  .snap-guide {
+    position: absolute;
+    top: 24px;
+    bottom: 0;
+    width: 1px;
+    background: #ffffff;
+    opacity: 0.45;
+    z-index: 15;
+    pointer-events: none;
+    display: none;
+  }
+
+  input[type="file"] {
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <div class="top-bar">
+    <div class="brand">
+      <span class="brand-badge">Pr</span>
+      <span>SEQUENCE 01 // 1280x720 @ 30.00 FPS</span>
+    </div>
+    <div class="status-msg" id="statusBar">READY</div>
+  </div>
+
+  <div class="upper-workspace">
+    <div class="panel panel-left">
+      <div class="panel-header">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="bin">Project Media</button>
+          <button class="tab-btn" data-tab="effects">Effect Controls</button>
+        </div>
+      </div>
+
+      <div class="panel-body" id="tabBin">
+        <div class="bin-toolbar">
+          <button class="btn btn-accent" id="btnImport">+ Import Media</button>
+          <button class="btn" id="btnGenBars">+ Color Bars</button>
+          <button class="btn" id="btnGenMatte">+ Matte</button>
+          <button class="btn" id="btnGenTitle">+ Title Card</button>
+          <input type="file" id="fileInput" multiple accept="video/*,image/*,audio/*">
+        </div>
+        <div class="drop-zone" id="binDropZone">
+          Drop MP4, WebM, MOV, PNG, JPG, MP3, WAV here or drag items to Timeline
+        </div>
+        <div class="media-list" id="mediaList"></div>
+      </div>
+
+      <div class="panel-body" id="tabEffects" style="display:none;">
+        <div id="effectControlsContainer">
+          <div class="ec-empty">No clip selected on timeline.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span>Program: Sequence 01</span>
+        <span class="tc-duration" id="seqEndLabel">OUT 00:00:00:00</span>
+      </div>
+      <div class="monitor-wrap">
+        <div class="canvas-stage">
+          <canvas id="programCanvas" width="1280" height="720"></canvas>
+        </div>
+        <div class="transport-bar">
+          <div class="tc-display" id="tcDisplay">00:00:00:00</div>
+          <div class="transport-btns">
+            <button class="btn" id="btnJumpStart" title="Jump to Start (Home)">|&lt;</button>
+            <button class="btn" id="btnStepBack" title="Step Back 1 Frame (Left Arrow)">&lt;|</button>
+            <button class="btn btn-accent" id="btnPlayPause" title="Play / Pause (Space)">PLAY</button>
+            <button class="btn" id="btnStepFwd" title="Step Forward 1 Frame (Right Arrow)">|&gt;</button>
+            <button class="btn" id="btnJumpEnd" title="Jump to End (End)">&gt;|</button>
+          </div>
+          <div class="tc-duration" id="zoomReadout">FIT 100%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel panel-right">
+      <div class="right-split">
+        <div class="panel-header"><span>Audio Meters</span><span>dBFS</span></div>
+        <div class="meters-section">
+          <div class="meter-box">
+            <div class="meter-channel">
+              <div class="meter-bar-bg"><div class="meter-fill" id="meterL"></div></div>
+              <span class="meter-label">L</span>
+            </div>
+            <div class="meter-channel">
+              <div class="meter-bar-bg"><div class="meter-fill" id="meterR"></div></div>
+              <span class="meter-label">R</span>
+            </div>
+            <div class="meter-scale">
+              <span>0</span>
+              <span>-6</span>
+              <span>-12</span>
+              <span>-24</span>
+              <span>-48</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-header"><span>Export Media</span><span>WEBM</span></div>
+        <div class="export-section">
+          <div class="export-row">
+            <span>Format</span>
+            <span class="export-val">WebM (VP8/VP9)</span>
+          </div>
+          <div class="export-row">
+            <span>Resolution</span>
+            <span class="export-val">1280 x 720</span>
+          </div>
+          <div class="export-row">
+            <span>Frame Rate</span>
+            <span class="export-val">30.00 fps</span>
+          </div>
+          <div class="export-row">
+            <span>Range</span>
+            <span class="export-val" id="exportRangeLabel">00:00:00:00</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="exportProgress"></div>
+          </div>
+          <button class="btn btn-accent" id="btnExport">Render &amp; Export WebM</button>
+          <span class="status-msg" id="exportStatus">Idle</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="timeline-panel">
+    <div class="timeline-toolbar">
+      <div class="tool-group">
+        <button class="btn active" id="toolSelect" title="Selection Tool (V)">[V] Select</button>
+        <button class="btn" id="toolRazor" title="Razor Tool (C)">[C] Razor</button>
+        <button class="btn active" id="btnSnap" title="Toggle Snap (S)">Snap: ON</button>
+        <button class="btn btn-danger" id="btnDeleteClip" title="Delete Selected Clip (Del)">Delete</button>
+      </div>
+      <div class="tool-group">
+        <span style="color:var(--text-dim); font-size:11px;">Zoom</span>
+        <input type="range" id="timelineZoom" min="20" max="220" value="80" class="ec-slider" style="width:120px;">
+      </div>
+    </div>
+
+    <div class="timeline-workspace">
+      <div class="track-headers">
+        <div class="ruler-corner">30 FPS</div>
+        <div class="track-header v-track">
+          <div class="track-title-row">
+            <span class="track-badge">V2</span>
+            <div class="track-controls">
+              <button class="t-toggle on" data-track="V2" data-action="vis" title="Toggle Track Visibility">V</button>
+              <button class="t-toggle" data-track="V2" data-action="lock" title="Lock Track">L</button>
+            </div>
+          </div>
+          <span style="font-size:10px; color:var(--text-dim);">Overlay / Title</span>
+        </div>
+        <div class="track-header v-track">
+          <div class="track-title-row">
+            <span class="track-badge">V1</span>
+            <div class="track-controls">
+              <button class="t-toggle on" data-track="V1" data-action="vis" title="Toggle Track Visibility">V</button>
+              <button class="t-toggle" data-track="V1" data-action="lock" title="Lock Track">L</button>
+            </div>
+          </div>
+          <span style="font-size:10px; color:var(--text-dim);">Main Video</span>
+        </div>
+        <div class="track-header a-track">
+          <div class="track-title-row">
+            <span class="track-badge">A1</span>
+            <div class="track-controls">
+              <button class="t-toggle" data-track="A1" data-action="mute" title="Mute Track">M</button>
+              <button class="t-toggle" data-track="A1" data-action="lock" title="Lock Track">L</button>
+            </div>
+          </div>
+          <span style="font-size:10px; color:var(--text-dim);">Master Audio</span>
+        </div>
+      </div>
+
+      <div class="timeline-scroll" id="timelineScroll">
+        <div class="timeline-content" id="timelineContent">
+          <div class="time-ruler" id="timeRuler">
+            <canvas id="rulerCanvas" height="24"></canvas>
+          </div>
+          <div class="track-lane v-track" id="lane-V2" data-track="V2"></div>
+          <div class="track-lane v-track" id="lane-V1" data-track="V1"></div>
+          <div class="track-lane a-track" id="lane-A1" data-track="A1"></div>
+
+          <div class="snap-guide" id="snapGuide"></div>
+          <div class="playhead" id="playhead" style="left: 0px;">
+            <div class="playhead-head"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const FPS = 30;
+  const WIDTH = 1280;
+  const HEIGHT = 720;
+
+  const state = {
+    media: [],
+    clips: [],
+    tracks: {
+      V2: { visible: true, locked: false, muted: false },
+      V1: { visible: true, locked: false, muted: false },
+      A1: { visible: true, locked: false, muted: false }
+    },
+    selectedClipId: null,
+    tool: 'select',
+    snap: true,
+    pxPerSec: 80,
+    playheadSec: 0,
+    isPlaying: false,
+    isExporting: false,
+    lastFrameTime: 0,
+    scrubbing: false,
+    dragState: null
+  };
+
+  let idCounter = 1;
+  const uid = () => 'id_' + (idCounter++);
+
+  const canvas = document.getElementById('programCanvas');
+  const ctx = canvas.getContext('2d');
+  const rulerCanvas = document.getElementById('rulerCanvas');
+  const rulerCtx = rulerCanvas.getContext('2d');
+  const timelineScroll = document.getElementById('timelineScroll');
+  const timelineContent = document.getElementById('timelineContent');
+  const playheadEl = document.getElementById('playhead');
+  const snapGuideEl = document.getElementById('snapGuide');
+  const tcDisplay = document.getElementById('tcDisplay');
+  const seqEndLabel = document.getElementById('seqEndLabel');
+  const exportRangeLabel = document.getElementById('exportRangeLabel');
+  const statusBar = document.getElementById('statusBar');
+
+  let audioCtx = null;
+  let masterGain = null;
+  let analyserL = null;
+  let analyserR = null;
+  let exportDest = null;
+
+  function ensureAudioContext() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      const splitter = audioCtx.createChannelSplitter(2);
+      analyserL = audioCtx.createAnalyser();
+      analyserR = audioCtx.createAnalyser();
+      analyserL.fftSize = 256;
+      analyserR.fftSize = 256;
+      masterGain.connect(splitter);
+      splitter.connect(analyserL, 0);
+      splitter.connect(analyserR, 1);
+      masterGain.connect(audioCtx.destination);
+      exportDest = audioCtx.createMediaStreamDestination();
+      masterGain.connect(exportDest);
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function setStatus(msg) {
+    statusBar.textContent = msg;
+  }
+
+  function formatTimecode(sec) {
+    if (sec < 0) sec = 0;
+    const totalFrames = Math.round(sec * FPS);
+    const ff = totalFrames % FPS;
+    const totalSec = Math.floor(totalFrames / FPS);
+    const ss = totalSec % 60;
+    const totalMin = Math.floor(totalSec / 60);
+    const mm = totalMin % 60;
+    const hh = Math.floor(totalMin / 60);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(hh)}:${pad(mm)}:${pad(ss)}:${pad(ff)}`;
+  }
+
+  function snapSec(sec) {
+    return Math.round(sec * FPS) / FPS;
+  }
+
+  function getSequenceDuration() {
+    if (state.clips.length === 0) return 0;
+    let maxEnd = 0;
+    for (const c of state.clips) {
+      const end = c.start + c.duration;
+      if (end > maxEnd) maxEnd = end;
+    }
+    return snapSec(maxEnd);
+  }
+
+  function createColorBarsCanvas() {
+    const c = document.createElement('canvas');
+    c.width = WIDTH;
+    c.height = HEIGHT;
+    const g = c.getContext('2d');
+    const topColors = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'];
+    const barW = WIDTH / 7;
+    topColors.forEach((col, i) => {
+      g.fillStyle = col;
+      g.fillRect(i * barW, 0, barW + 1, HEIGHT * 0.67);
+    });
+    const midColors = ['#0000c0', '#131313', '#c000c0', '#131313', '#00c0c0', '#131313', '#c0c0c0'];
+    midColors.forEach((col, i) => {
+      g.fillStyle = col;
+      g.fillRect(i * barW, HEIGHT * 0.67, barW + 1, HEIGHT * 0.08);
+    });
+    g.fillStyle = '#090909';
+    g.fillRect(0, HEIGHT * 0.75, WIDTH, HEIGHT * 0.25);
+    g.fillStyle = '#ffffff';
+    g.fillRect(barW * 1.25, HEIGHT * 0.75, barW * 1.5, HEIGHT * 0.25);
+    g.fillStyle = '#181818';
+    g.fillRect(barW * 5, HEIGHT * 0.75, barW * 0.33, HEIGHT * 0.25);
+    g.fillStyle = '#000000';
+    g.fillRect(barW * 5.33, HEIGHT * 0.75, barW * 0.33, HEIGHT * 0.25);
+    g.fillStyle = '#222222';
+    g.fillRect(barW * 5.66, HEIGHT * 0.75, barW * 0.34, HEIGHT * 0.25);
+    return c;
+  }
+
+  function createMatteCanvas(color) {
+    const c = document.createElement('canvas');
+    c.width = WIDTH;
+    c.height = HEIGHT;
+    const g = c.getContext('2d');
+    g.fillStyle = color;
+    g.fillRect(0, 0, WIDTH, HEIGHT);
+    return c;
+  }
+
+  function addMediaAsset(asset) {
+    state.media.push(asset);
+    renderMediaBin();
+  }
+
+  function initBuiltInGenerators() {
+    addMediaAsset({
+      id: uid(),
+      name: 'SMPTE_Color_Bars.gen',
+      type: 'image',
+      subtype: 'generator',
+      duration: 5,
+      element: createColorBarsCanvas()
+    });
+    addMediaAsset({
+      id: uid(),
+      name: 'Charcoal_Matte.gen',
+      type: 'image',
+      subtype: 'generator',
+      duration: 5,
+      element: createMatteCanvas('#1e2229')
+    });
+    addMediaAsset({
+      id: uid(),
+      name: 'Lower_Third_Title.txt',
+      type: 'title',
+      subtype: 'title',
+      duration: 5,
+      defaultText: 'SEQUENCE TITLE // 01'
+    });
+  }
+
+  function importFiles(fileList) {
+    Array.from(fileList).forEach(file => {
+      const url = URL.createObjectURL(file);
+      const mime = file.type;
+      if (mime.startsWith('video/')) {
+        const video = document.createElement('video');
+        video.src = url;
+        video.muted = false;
+        video.playsInline = true;
+        video.preload = 'auto';
+        video.crossOrigin = 'anonymous';
+        video.onloadedmetadata = () => {
+          addMediaAsset({
+            id: uid(),
+            name: file.name,
+            type: 'video',
+            subtype: 'file',
+            duration: video.duration || 5,
+            url,
+            element: video
+          });
+          setStatus(`IMPORTED VIDEO: ${file.name}`);
+        };
+      } else if (mime.startsWith('image/')) {
+        const img = new Image();
+        img.src = url;
+        img.onload = () => {
+          addMediaAsset({
+            id: uid(),
+            name: file.name,
+            type: 'image',
+            subtype: 'file',
+            duration: 5,
+            url,
+            element: img
+          });
+          setStatus(`IMPORTED IMAGE: ${file.name}`);
+        };
+      } else if (mime.startsWith('audio/')) {
+        const audio = document.createElement('audio');
+        audio.src = url;
+        audio.preload = 'auto';
+        audio.onloadedmetadata = () => {
+          addMediaAsset({
+            id: uid(),
+            name: file.name,
+            type: 'audio',
+            subtype: 'file',
+            duration: audio.duration || 5,
+            url,
+            element: audio
+          });
+          setStatus(`IMPORTED AUDIO: ${file.name}`);
+        };
+      }
+    });
+  }
+
+  function createClipInstance(mediaAsset, track, startSec) {
+    const base = {
+      id: uid(),
+      mediaId: mediaAsset.id,
+      name: mediaAsset.name,
+      type: mediaAsset.type,
+      track: track,
+      start: snapSec(Math.max(0, startSec)),
+      inPoint: 0,
+      duration: snapSec(mediaAsset.duration),
+      sourceDuration: mediaAsset.duration,
+      speed: 1,
+      posX: 640,
+      posY: 360,
+      scale: 100,
+      rotation: 0,
+      opacity: 100,
+      brightness: 100,
+      contrast: 100,
+      saturation: 100,
+      volume: 100,
+      text: mediaAsset.defaultText || 'TITLE TEXT',
+      fontSize: 54,
+      textColor: '#ffffff',
+      mediaEl: null,
+      audioNodeConnected: false
+    };
+
+    if (mediaAsset.type === 'video') {
+      const v = document.createElement('video');
+      v.src = mediaAsset.url;
+      v.playsInline = true;
+      v.preload = 'auto';
+      base.mediaEl = v;
+    } else if (mediaAsset.type === 'audio') {
+      const a = document.createElement('audio');
+      a.src = mediaAsset.url;
+      a.preload = 'auto';
+      base.mediaEl = a;
+    } else if (mediaAsset.type === 'image') {
+      base.mediaEl = mediaAsset.element;
+    }
+
+    return base;
+  }
+
+  function connectClipAudio(clip) {
+    if (!clip.mediaEl || clip.audioNodeConnected) return;
+    if (clip.type !== 'video' && clip.type !== 'audio') return;
+    try {
+      ensureAudioContext();
+      const src = audioCtx.createMediaElementSource(clip.mediaEl);
+      const gain = audioCtx.createGain();
+      src.connect(gain);
+      gain.connect(masterGain);
+      clip.gainNode = gain;
+      clip.audioNodeConnected = true;
+    } catch (e) {
+      clip.audioNodeConnected = true;
+    }
+  }
+
+  function addClipToTimeline(mediaAsset, preferredTrack = null, startTime = null) {
+    let targetTrack = preferredTrack;
+    if (!targetTrack) {
+      if (mediaAsset.type === 'audio') targetTrack = 'A1';
+      else if (mediaAsset.type === 'title') targetTrack = 'V2';
+      else targetTrack = 'V1';
+    }
+    if (mediaAsset.type === 'audio' && targetTrack !== 'A1') targetTrack = 'A1';
+    if (mediaAsset.type !== 'audio' && targetTrack === 'A1') targetTrack = 'V1';
+
+    let insertStart = startTime;
+    if (insertStart === null) {
+      const trackClips = state.clips.filter(c => c.track === targetTrack);
+      insertStart = trackClips.reduce((max, c) => Math.max(max, c.start + c.duration), 0);
+    }
+
+    const clip = createClipInstance(mediaAsset, targetTrack, insertStart);
+    state.clips.push(clip);
+    selectClip(clip.id);
+    renderTimeline();
+    renderProgramFrame();
+    setStatus(`ADDED ${clip.name} TO ${targetTrack}`);
+  }
+
+  function selectClip(clipId) {
+    state.selectedClipId = clipId;
+    renderTimeline();
+    renderEffectControls();
+  }
+
+  function deleteSelectedClip() {
+    if (!state.selectedClipId) return;
+    const idx = state.clips.findIndex(c => c.id === state.selectedClipId);
+    if (idx !== -1) {
+      const clip = state.clips[idx];
+      if (state.tracks[clip.track].locked) {
+        setStatus(`TRACK ${clip.track} IS LOCKED`);
+        return;
+      }
+      if (clip.mediaEl && typeof clip.mediaEl.pause === 'function') {
+        clip.mediaEl.pause();
+      }
+      state.clips.splice(idx, 1);
+      state.selectedClipId = null;
+      renderTimeline();
+      renderEffectControls();
+      renderProgramFrame();
+      setStatus('CLIP REMOVED');
+    }
+  }
+
+  function splitClipAt(clipId, splitTimeSec) {
+    const idx = state.clips.findIndex(c => c.id === clipId);
+    if (idx === -1) return;
+    const orig = state.clips[idx];
+    if (state.tracks[orig.track].locked) {
+      setStatus(`TRACK ${orig.track} IS LOCKED`);
+      return;
+    }
+    const t = snapSec(splitTimeSec);
+    if (t <= orig.start + (1 / FPS) || t >= orig.start + orig.duration - (1 / FPS)) {
+      return;
+    }
+
+    const leftDur = snapSec(t - orig.start);
+    const rightDur = snapSec(orig.duration - leftDur);
+    const mediaAsset = state.media.find(m => m.id === orig.mediaId);
+
+    const rightClip = createClipInstance(mediaAsset, orig.track, t);
+    Object.assign(rightClip, {
+      inPoint: orig.inPoint + (leftDur * orig.speed),
+      duration: rightDur,
+      speed: orig.speed,
+      posX: orig.posX,
+      posY: orig.posY,
+      scale: orig.scale,
+      rotation: orig.rotation,
+      opacity: orig.opacity,
+      brightness: orig.brightness,
+      contrast: orig.contrast,
+      saturation: orig.saturation,
+      volume: orig.volume,
+      text: orig.text,
+      fontSize: orig.fontSize,
+      textColor: orig.textColor
+    });
+
+    orig.duration = leftDur;
+    state.clips.push(rightClip);
+    selectClip(rightClip.id);
+    renderTimeline();
+    renderProgramFrame();
+    setStatus(`SPLIT CLIP AT ${formatTimecode(t)}`);
+  }
+
+  function renderMediaBin() {
+    const list = document.getElementById('mediaList');
+    list.innerHTML = '';
+    state.media.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'media-item';
+      row.draggable = true;
+
+      const info = document.createElement('div');
+      info.className = 'media-info';
+
+      const name = document.createElement('div');
+      name.className = 'media-name';
+      name.textContent = item.name;
+
+      const meta = document.createElement('div');
+      meta.className = 'media-meta';
+      meta.innerHTML = `<span class="tag">${item.type}</span>${formatTimecode(item.duration)}`;
+
+      info.appendChild(name);
+      info.appendChild(meta);
+
+      const addBtn = document.createElement('button');
+      addBtn.className = 'btn btn-sm';
+      addBtn.textContent = '+ TL';
+      addBtn.title = 'Insert to Timeline';
+      addBtn.onclick = (e) => {
+        e.stopPropagation();
+        addClipToTimeline(item);
+      };
+
+      row.appendChild(info);
+      row.appendChild(addBtn);
+
+      row.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/media-id', item.id);
+      });
+
+      row.addEventListener('dblclick', () => {
+        addClipToTimeline(item);
+      });
+
+      list.appendChild(row);
+    });
+  }
+
+  function renderEffectControls() {
+    const container = document.getElementById('effectControlsContainer');
+    const clip = state.clips.find(c => c.id === state.selectedClipId);
+    if (!clip) {
+      container.innerHTML = '<div class="ec-empty">No clip selected on timeline.</div>';
+      return;
+    }
+
+    const isVisual = clip.type === 'video' || clip.type === 'image' || clip.type === 'title';
+    const isTitle = clip.type === 'title';
+    const isAudioCapable = clip.type === 'video' || clip.type === 'audio';
+
+    let html = `
+      <div class="ec-group">
+        <div class="ec-group-title"><span>Clip Properties</span><span>${clip.track}</span></div>
+        <div class="ec-row">
+          <span class="ec-label">Name</span>
+          <span class="ec-text" style="border:none; background:transparent; padding:0;">${clip.name}</span>
+        </div>
+        <div class="ec-row">
+          <span class="ec-label">Speed %</span>
+          <input type="range" class="ec-slider" data-prop="speedPct" min="25" max="300" step="5" value="${Math.round(clip.speed * 100)}">
+          <input type="number" class="ec-num" data-prop="speedPct" min="25" max="300" step="5" value="${Math.round(clip.speed * 100)}">
+        </div>
+      </div>
+    `;
+
+    if (isVisual) {
+      html += `
+        <div class="ec-group">
+          <div class="ec-group-title"><span>Motion</span><button class="btn btn-sm" id="btnResetMotion">Reset</button></div>
+          <div class="ec-row">
+            <span class="ec-label">Position X</span>
+            <input type="range" class="ec-slider" data-prop="posX" min="-640" max="1920" step="1" value="${clip.posX}">
+            <input type="number" class="ec-num" data-prop="posX" value="${clip.posX}">
+          </div>
+          <div class="ec-row">
+            <span class="ec-label">Position Y</span>
+            <input type="range" class="ec-slider" data-prop="posY" min="-360" max="1080" step="1" value="${clip.posY}">
+            <input type="number" class="ec-num" data-prop="posY" value="${clip.posY}">
+          </div>
+          <div class="ec-row">
+            <span class="ec-label">Scale %</span>
+            <input type="range" class="ec-slider" data-prop="scale" min="10" max="300" step="1" value="${clip.scale}">
+            <input type="number" class="ec-num" data-prop="scale" value="${clip.scale}">
+          </div>
+          <div class="ec-row">
+            <span class="ec-label">Rotation</span>
+            <input type="range" class="ec-slider" data-prop="rotation" min="-180" max="180" step="1" value="${clip.rotation}">
+            <input type="number" class="ec-num" data-prop="rotation" value="${clip.rotation}">
+          </div>
+          <div class="ec-row">
+            <span class="ec-label">Opacity %</span>
+            <input type="range" class="ec-slider" data-prop="opacity" min="0" max="100" step="1" value="${clip.opacity}">
+            <input type="number" class="ec-num" data-prop="opacity" value="${clip.opacity}">
+          </div>
+        </div>
+
+        <div class="ec-group">
+          <div class="ec-group-title"><span>Color Correction</span><button class="btn btn-sm" id="btnResetColor">Reset</button></div>
+          <div class="ec-row">
+            <span class="ec-label">Brightness</span>
+            <input type="range" class="ec-slider" data-prop="brightness" min="0" max="200" step="1" value="${clip.brightness}">
+            <input type="number" class="ec-num" data-prop="brightness" value="${clip.brightness}">
+          </div>
+          <div class="ec-row">
+            <span class="ec-label">Contrast</span>
+            <input type="range" class="ec-slider" data-prop="contrast" min="0" max="200" step="1" value="${clip.contrast}">
+            <input type="number" class="ec-num" data-prop="contrast" value="${clip.contrast}">
+          </div>
+          <div class="ec-row">
+            <span class="ec-label">Saturation</span>
+            <input type="range" class="ec-slider" data-prop="saturation" min="0" max="200" step="1" value="${clip.saturation}">
+            <input type="number" class="ec-num" data-prop="saturation" value="${clip.saturation}">
+          </div>
+        </div>
+      `;
+    }
+
+    if (isTitle) {
+      html += `
+        <div class="ec-group">
+          <div class="ec-group-title"><span>Text Graphics</span></div>
+          <div class="ec-row">
+            <span class="ec-label">Text</span>
+            <input type="text" class="ec-text" data-prop="text" value="${clip.text.replace(/"/g, '&quot;')}">
+          </div>
+          <div class="ec-row">
+            <span class="ec-label">Font Size</span>
+            <input type="range" class="ec-slider" data-prop="fontSize" min="16" max="160" step="1" value="${clip.fontSize}">
+            <input type="number" class="ec-num" data-prop="fontSize" value="${clip.fontSize}">
+          </div>
+          <div class="ec-row">
+            <span class="ec-label">Fill Color</span>
+            <input type="color" class="ec-color" data-prop="textColor" value="${clip.textColor}">
+            <span class="ec-num" style="border:none;">${clip.textColor}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    if (isAudioCapable) {
+      html += `
+        <div class="ec-group">
+          <div class="ec-group-title"><span>Audio Volume</span></div>
+          <div class="ec-row">
+            <span class="ec-label">Level %</span>
+            <input type="range" class="ec-slider" data-prop="volume" min="0" max="150" step="1" value="${clip.volume}">
+            <input type="number" class="ec-num" data-prop="volume" value="${clip.volume}">
+          </div>
+        </div>
+      `;
+    }
+
+    container.innerHTML = html;
+
+    container.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', (e) => {
+        const prop = e.target.dataset.prop;
+        if (!prop) return;
+        if (prop === 'text' || prop === 'textColor') {
+          clip[prop] = e.target.value;
+          if (prop === 'text') renderTimeline();
+        } else if (prop === 'speedPct') {
+          const newSpeed = Math.max(0.25, Math.min(3, Number(e.target.value) / 100));
+          const ratio = clip.speed / newSpeed;
+          clip.speed = newSpeed;
+          clip.duration = snapSec(Math.max(1 / FPS, clip.duration * ratio));
+          renderTimeline();
+        } else {
+          clip[prop] = Number(e.target.value);
+        }
+
+        container.querySelectorAll(`input[data-prop="${prop}"]`).forEach(sibling => {
+          if (sibling !== e.target) sibling.value = e.target.value;
+        });
+
+        renderProgramFrame();
+      });
+    });
+
+    const resetMotion = document.getElementById('btnResetMotion');
+    if (resetMotion) {
+      resetMotion.onclick = () => {
+        clip.posX = 640;
+        clip.posY = 360;
+        clip.scale = 100;
+        clip.rotation = 0;
+        clip.opacity = 100;
+        renderEffectControls();
+        renderProgramFrame();
+      };
+    }
+
+    const resetColor = document.getElementById('btnResetColor');
+    if (resetColor) {
+      resetColor.onclick = () => {
+        clip.brightness = 100;
+        clip.contrast = 100;
+        clip.saturation = 100;
+        renderEffectControls();
+        renderProgramFrame();
+      };
+    }
+  }
+
+  function renderRuler(totalWidthPx) {
+    rulerCanvas.width = totalWidthPx;
+    rulerCanvas.height = 24;
+    rulerCtx.fillStyle = '#141414';
+    rulerCtx.fillRect(0, 0, totalWidthPx, 24);
+
+    rulerCtx.strokeStyle = '#3a3a3a';
+    rulerCtx.fillStyle = '#888888';
+    rulerCtx.font = '10px Consolas, monospace';
+    rulerCtx.lineWidth = 1;
+
+    const secStep = state.pxPerSec >= 120 ? 1 : state.pxPerSec >= 50 ? 2 : 5;
+    const maxSec = Math.ceil(totalWidthPx / state.pxPerSec);
+
+    for (let s = 0; s <= maxSec; s++) {
+      const x = Math.floor(s * state.pxPerSec) + 0.5;
+      const isMajor = (s % secStep === 0);
+      rulerCtx.beginPath();
+      rulerCtx.moveTo(x, isMajor ? 8 : 16);
+      rulerCtx.lineTo(x, 24);
+      rulerCtx.stroke();
+
+      if (isMajor) {
+        rulerCtx.fillText(formatTimecode(s).slice(0, 8), x + 4, 13);
+      }
+    }
+  }
+
+  function renderTimeline() {
+    const seqDur = getSequenceDuration();
+    seqEndLabel.textContent = `OUT ${formatTimecode(seqDur)}`;
+    exportRangeLabel.textContent = formatTimecode(seqDur);
+
+    const minDur = Math.max(30, seqDur + 10);
+    const totalWidth = Math.max(timelineScroll.clientWidth, Math.ceil(minDur * state.pxPerSec));
+    timelineContent.style.width = totalWidth + 'px';
+
+    renderRuler(totalWidth);
+
+    ['V2', 'V1', 'A1'].forEach(trackId => {
+      const lane = document.getElementById('lane-' + trackId);
+      lane.innerHTML = '';
+      const trackClips = state.clips.filter(c => c.track === trackId);
+
+      trackClips.forEach(clip => {
+        const el = document.createElement('div');
+        el.className = 'tl-clip';
+        if (clip.type === 'title') el.classList.add('type-title');
+        if (clip.type === 'audio') el.classList.add('type-audio');
+        if (clip.id === state.selectedClipId) el.classList.add('selected');
+        if (state.tool === 'razor') el.classList.add('razor-mode');
+
+        el.style.left = (clip.start * state.pxPerSec) + 'px';
+        el.style.width = Math.max(4, clip.duration * state.pxPerSec) + 'px';
+
+        const label = document.createElement('div');
+        label.className = 'clip-label';
+        label.textContent = clip.type === 'title' ? `T: ${clip.text}` : clip.name;
+
+        const sub = document.createElement('div');
+        sub.className = 'clip-sub';
+        sub.textContent = `${formatTimecode(clip.duration)} (${Math.round(clip.speed * 100)}%)`;
+
+        const trimL = document.createElement('div');
+        trimL.className = 'trim-handle trim-left';
+
+        const trimR = document.createElement('div');
+        trimR.className = 'trim-handle trim-right';
+
+        el.appendChild(label);
+        el.appendChild(sub);
+        el.appendChild(trimL);
+        el.appendChild(trimR);
+
+        el.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          if (state.tool === 'razor') {
+            const rect = timelineContent.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickSec = clickX / state.pxPerSec;
+            splitClipAt(clip.id, clickSec);
+            return;
+          }
+
+          selectClip(clip.id);
+          if (state.tracks[clip.track].locked) {
+            setStatus(`TRACK ${clip.track} IS LOCKED`);
+            return;
+          }
+
+          let mode = 'move';
+          if (e.target === trimL) mode = 'trim-left';
+          else if (e.target === trimR) mode = 'trim-right';
+
+          state.dragState = {
+            clip,
+            mode,
+            startX: e.clientX,
+            startY: e.clientY,
+            origStart: clip.start,
+            origDur: clip.duration,
+            origIn: clip.inPoint,
+            origTrack: clip.track
+          };
+        });
+
+        lane.appendChild(el);
+      });
+    });
+
+    updatePlayheadVisual();
+  }
+
+  function updatePlayheadVisual() {
+    playheadEl.style.left = (state.playheadSec * state.pxPerSec) + 'px';
+    tcDisplay.textContent = formatTimecode(state.playheadSec);
+  }
+
+  function getSnapPoints(excludeClipId) {
+    const pts = [0, state.playheadSec];
+    state.clips.forEach(c => {
+      if (c.id !== excludeClipId) {
+        pts.push(c.start);
+        pts.push(snapSec(c.start + c.duration));
+      }
+    });
+    return pts;
+  }
+
+  function applySnap(candidateSec, excludeClipId) {
+    if (!state.snap) {
+      snapGuideEl.style.display = 'none';
+      return snapSec(candidateSec);
+    }
+    const thresholdSec = 8 / state.pxPerSec;
+    const pts = getSnapPoints(excludeClipId);
+    let best = candidateSec;
+    let minDiff = thresholdSec;
+    let snapped = false;
+
+    for (const p of pts) {
+      const diff = Math.abs(candidateSec - p);
+      if (diff <= minDiff) {
+        minDiff = diff;
+        best = p;
+        snapped = true;
+      }
+    }
+
+    if (snapped) {
+      snapGuideEl.style.display = 'block';
+      snapGuideEl.style.left = (best * state.pxPerSec) + 'px';
+    } else {
+      snapGuideEl.style.display = 'none';
+    }
+    return snapSec(best);
+  }
+
+  function syncMediaElements(playState) {
+    const t = state.playheadSec;
+    state.clips.forEach(clip => {
+      if (!clip.mediaEl) return;
+      if (clip.type !== 'video' && clip.type !== 'audio') return;
+
+      const trackObj = state.tracks[clip.track];
+      const active = (t >= clip.start && t < clip.start + clip.duration);
+
+      if (active) {
+        connectClipAudio(clip);
+        const targetMediaTime = clip.inPoint + ((t - clip.start) * clip.speed);
+        clip.mediaEl.playbackRate = clip.speed;
+        const effectiveVol = trackObj.muted ? 0 : Math.min(1, clip.volume / 100);
+        if (clip.gainNode) {
+          clip.gainNode.gain.value = trackObj.muted ? 0 : (clip.volume / 100);
+          clip.mediaEl.volume = 1;
+        } else {
+          clip.mediaEl.volume = effectiveVol;
+        }
+
+        if (playState) {
+          if (Math.abs(clip.mediaEl.currentTime - targetMediaTime) > 0.18) {
+            try { clip.mediaEl.currentTime = targetMediaTime; } catch (e) {}
+          }
+          if (clip.mediaEl.paused) {
+            clip.mediaEl.play().catch(() => {});
+          }
+        } else {
+          if (!clip.mediaEl.paused) clip.mediaEl.pause();
+          if (Math.abs(clip.mediaEl.currentTime - targetMediaTime) > 0.02) {
+            try { clip.mediaEl.currentTime = targetMediaTime; } catch (e) {}
+          }
+        }
+      } else {
+        if (!clip.mediaEl.paused) {
+          clip.mediaEl.pause();
+        }
+      }
+    });
+  }
+
+  function renderProgramFrame() {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    const t = state.playheadSec;
+    const renderOrder = ['V1', 'V2'];
+
+    renderOrder.forEach(trackId => {
+      if (!state.tracks[trackId].visible) return;
+      const activeClips = state.clips.filter(c =>
+        c.track === trackId && t >= c.start && t < c.start + c.duration
+      );
+
+      activeClips.forEach(clip => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, clip.opacity / 100));
+        ctx.filter = `brightness(${clip.brightness}%) contrast(${clip.contrast}%) saturate(${clip.saturation}%)`;
+
+        ctx.translate(clip.posX, clip.posY);
+        ctx.rotate((clip.rotation * Math.PI) / 180);
+        const sc = clip.scale / 100;
+        ctx.scale(sc, sc);
+
+        if (clip.type === 'video' && clip.mediaEl) {
+          if (clip.mediaEl.readyState >= 2) {
+            const vw = clip.mediaEl.videoWidth || WIDTH;
+            const vh = clip.mediaEl.videoHeight || HEIGHT;
+            const fitScale = Math.min(WIDTH / vw, HEIGHT / vh);
+            const dw = vw * fitScale;
+            const dh = vh * fitScale;
+            ctx.drawImage(clip.mediaEl, -dw / 2, -dh / 2, dw, dh);
+          }
+        } else if (clip.type === 'image' && clip.mediaEl) {
+          const iw = clip.mediaEl.width || WIDTH;
+          const ih = clip.mediaEl.height || HEIGHT;
+          const fitScale = Math.min(WIDTH / iw, HEIGHT / ih);
+          const dw = iw * fitScale;
+          const dh = ih * fitScale;
+          ctx.drawImage(clip.mediaEl, -dw / 2, -dh / 2, dw, dh);
+        } else if (clip.type === 'title') {
+          ctx.font = `700 ${clip.fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+          const metrics = ctx.measureText(clip.text);
+          const padX = 28;
+          const padY = 16;
+          ctx.fillRect(
+            -(metrics.width / 2) - padX,
+            -(clip.fontSize / 2) - padY,
+            metrics.width + padX * 2,
+            clip.fontSize + padY * 2
+          );
+          ctx.fillStyle = clip.textColor;
+          ctx.fillText(clip.text, 0, 0);
+        }
+
+        ctx.restore();
+      });
+    });
+  }
+
+  function updateAudioMeters() {
+    const meterL = document.getElementById('meterL');
+    const meterR = document.getElementById('meterR');
+
+    if (!state.isPlaying) {
+      meterL.style.height = '0%';
+      meterR.style.height = '0%';
+      return;
+    }
+
+    let levelL = 0;
+    let levelR = 0;
+
+    if (analyserL && analyserR) {
+      const dataL = new Uint8Array(analyserL.frequencyBinCount);
+      const dataR = new Uint8Array(analyserR.frequencyBinCount);
+      analyserL.getByteTimeDomainData(dataL);
+      analyserR.getByteTimeDomainData(dataR);
+
+      let sumL = 0;
+      let sumR = 0;
+      for (let i = 0; i < dataL.length; i++) {
+        const vL = (dataL[i] - 128) / 128;
+        const vR = (dataR[i] - 128) / 128;
+        sumL += vL * vL;
+        sumR += vR * vR;
+      }
+      levelL = Math.min(100, Math.sqrt(sumL / dataL.length) * 320);
+      levelR = Math.min(100, Math.sqrt(sumR / dataR.length) * 320);
+    }
+
+    const t = state.playheadSec;
+    const activeAudio = state.clips.filter(c =>
+      (c.type === 'audio' || c.type === 'video') &&
+      !state.tracks[c.track].muted &&
+      t >= c.start && t < c.start + c.duration &&
+      c.volume > 0
+    );
+
+    if (activeAudio.length > 0 && levelL < 5) {
+      const volFactor = Math.min(1, activeAudio[0].volume / 100);
+      const pulse = 45 + Math.sin(t * 24) * 18 + Math.cos(t * 53) * 14;
+      levelL = Math.max(levelL, pulse * volFactor);
+      levelR = Math.max(levelR, (pulse - 3 + Math.sin(t * 17) * 5) * volFactor);
+    }
+
+    meterL.style.height = Math.max(0, Math.min(100, levelL)) + '%';
+    meterR.style.height = Math.max(0, Math.min(100, levelR)) + '%';
+  }
+
+  function startPlayback() {
+    if (state.isPlaying) return;
+    const end = getSequenceDuration();
+    if (end > 0 && state.playheadSec >= end) {
+      state.playheadSec = 0;
+    }
+    state.isPlaying = true;
+    state.lastFrameTime = performance.now();
+    document.getElementById('btnPlayPause').textContent = 'PAUSE';
+    syncMediaElements(true);
+  }
+
+  function stopPlayback() {
+    if (!state.isPlaying) return;
+    state.isPlaying = false;
+    document.getElementById('btnPlayPause').textContent = 'PLAY';
+    syncMediaElements(false);
+    updateAudioMeters();
+  }
+
+  function togglePlayback() {
+    if (state.isPlaying) stopPlayback();
+    else startPlayback();
+  }
+
+  function seekTo(sec) {
+    state.playheadSec = snapSec(Math.max(0, sec));
+    updatePlayheadVisual();
+    syncMediaElements(state.isPlaying);
+    renderProgramFrame();
+  }
+
+  function stepFrames(deltaFrames) {
+    stopPlayback();
+    seekTo(state.playheadSec + (deltaFrames / FPS));
+  }
+
+  function mainLoop(now) {
+    if (state.isPlaying) {
+      const dt = (now - state.lastFrameTime) / 1000;
+      state.lastFrameTime = now;
+      state.playheadSec += dt;
+
+      const seqEnd = getSequenceDuration();
+      if (!state.isExporting && seqEnd > 0 && state.playheadSec >= seqEnd) {
+        state.playheadSec = seqEnd;
+        stopPlayback();
+      }
+
+      updatePlayheadVisual();
+      syncMediaElements(true);
+      renderProgramFrame();
+      updateAudioMeters();
+    }
+    requestAnimationFrame(mainLoop);
+  }
+
+  async function exportTimelineWebM() {
+    if (state.isExporting) return;
+    const seqEnd = getSequenceDuration();
+    if (seqEnd <= 0) {
+      setStatus('NOTHING ON TIMELINE TO EXPORT');
+      return;
+    }
+
+    stopPlayback();
+    ensureAudioContext();
+    state.isExporting = true;
+
+    const btnExport = document.getElementById('btnExport');
+    const exportStatus = document.getElementById('exportStatus');
+    const exportProgress = document.getElementById('exportProgress');
+
+    btnExport.disabled = true;
+    exportStatus.textContent = 'Rendering...';
+    setStatus('RENDERING WEBM EXPORT...');
+
+    const canvasStream = canvas.captureStream(FPS);
+    const combinedStream = new MediaStream();
+    canvasStream.getVideoTracks().forEach(t => combinedStream.addTrack(t));
+    if (exportDest && exportDest.stream) {
+      exportDest.stream.getAudioTracks().forEach(t => combinedStream.addTrack(t));
+    }
+
+    const mimeCandidates = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+
+    const chunks = [];
+    const recorder = new MediaRecorder(combinedStream, {
+      mimeType,
+      videoBitsPerSecond: 5000000
+    });
+
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Sequence_01_${Date.now()}.webm`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+      state.isExporting = false;
+      btnExport.disabled = false;
+      exportProgress.style.width = '100%';
+      exportStatus.textContent = 'Export Complete';
+      setStatus('EXPORT COMPLETE // DOWNLOADED WEBM');
+    };
+
+    seekTo(0);
+    recorder.start(100);
+    startPlayback();
+
+    const monitorInterval = setInterval(() => {
+      const pct = Math.min(100, (state.playheadSec / seqEnd) * 100);
+      exportProgress.style.width = pct + '%';
+      exportStatus.textContent = `Rendering ${Math.round(pct)}%`;
+
+      if (state.playheadSec >= seqEnd) {
+        clearInterval(monitorInterval);
+        stopPlayback();
+        seekTo(seqEnd);
+        setTimeout(() => {
+          if (recorder.state !== 'inactive') recorder.stop();
+        }, 120);
+      }
+    }, 50);
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      document.getElementById('tabBin').style.display = tab === 'bin' ? 'block' : 'none';
+      document.getElementById('tabEffects').style.display = tab === 'effects' ? 'block' : 'none';
+    });
+  });
+
+  const fileInput = document.getElementById('fileInput');
+  document.getElementById('btnImport').onclick = () => fileInput.click();
+  document.getElementById('binDropZone').onclick = () => fileInput.click();
+  fileInput.onchange = (e) => {
+    if (e.target.files.length) importFiles(e.target.files);
+    fileInput.value = '';
+  };
+
+  const binDropZone = document.getElementById('binDropZone');
+  binDropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    binDropZone.classList.add('dragover');
+  });
+  binDropZone.addEventListener('dragleave', () => {
+    binDropZone.classList.remove('dragover');
+  });
+  binDropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    binDropZone.classList.remove('dragover');
+    if (e.dataTransfer.files && e.dataTransfer.files.length) {
+      importFiles(e.dataTransfer.files);
+    }
+  });
+
+  document.getElementById('btnGenBars').onclick = () => {
+    addMediaAsset({
+      id: uid(),
+      name: `Color_Bars_${idCounter}.gen`,
+      type: 'image',
+      subtype: 'generator',
+      duration: 5,
+      element: createColorBarsCanvas()
+    });
+    setStatus('GENERATED COLOR BARS');
+  };
+
+  document.getElementById('btnGenMatte').onclick = () => {
+    const hues = ['#1d3557', '#2b2d42', '#3a0ca3', '#2d3a3a', '#4a1c1c'];
+    const col = hues[idCounter % hues.length];
+    addMediaAsset({
+      id: uid(),
+      name: `Color_Matte_${idCounter}.gen`,
+      type: 'image',
+      subtype: 'generator',
+      duration: 5,
+      element: createMatteCanvas(col)
+    });
+    setStatus('GENERATED SOLID MATTE');
+  };
+
+  document.getElementById('btnGenTitle').onclick = () => {
+    addMediaAsset({
+      id: uid(),
+      name: `Title_Overlay_${idCounter}.txt`,
+      type: 'title',
+      subtype: 'title',
+      duration: 4,
+      defaultText: 'NEW TITLE OVERLAY'
+    });
+    setStatus('GENERATED TITLE CARD');
+  };
+
+  document.getElementById('btnPlayPause').onclick = togglePlayback;
+  document.getElementById('btnJumpStart').onclick = () => { stopPlayback(); seekTo(0); };
+  document.getElementById('btnJumpEnd').onclick = () => { stopPlayback(); seekTo(getSequenceDuration()); };
+  document.getElementById('btnStepBack').onclick = () => stepFrames(-1);
+  document.getElementById('btnStepFwd').onclick = () => stepFrames(1);
+  document.getElementById('btnExport').onclick = exportTimelineWebM;
+
+  function setTool(toolName) {
+    state.tool = toolName;
+    document.getElementById('toolSelect').classList.toggle('active', toolName === 'select');
+    document.getElementById('toolRazor').classList.toggle('active', toolName === 'razor');
+    renderTimeline();
+  }
+
+  document.getElementById('toolSelect').onclick = () => setTool('select');
+  document.getElementById('toolRazor').onclick = () => setTool('razor');
+  document.getElementById('btnDeleteClip').onclick = deleteSelectedClip;
+
+  document.getElementById('btnSnap').onclick = (e) => {
+    state.snap = !state.snap;
+    e.target.classList.toggle('active', state.snap);
+    e.target.textContent = state.snap ? 'Snap: ON' : 'Snap: OFF';
+  };
+
+  document.getElementById('timelineZoom').oninput = (e) => {
+    state.pxPerSec = Number(e.target.value);
+    renderTimeline();
+  };
+
+  document.querySelectorAll('.t-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const track = btn.dataset.track;
+      const action = btn.dataset.action;
+      if (action === 'vis') {
+        state.tracks[track].visible = !state.tracks[track].visible;
+        btn.classList.toggle('on', state.tracks[track].visible);
+        renderProgramFrame();
+      } else if (action === 'lock') {
+        state.tracks[track].locked = !state.tracks[track].locked;
+        btn.classList.toggle('on', state.tracks[track].locked);
+      } else if (action === 'mute') {
+        state.tracks[track].muted = !state.tracks[track].muted;
+        btn.classList.toggle('muted', state.tracks[track].muted);
+        syncMediaElements(state.isPlaying);
+      }
+    });
+  });
+
+  ['V2', 'V1', 'A1'].forEach(trackId => {
+    const lane = document.getElementById('lane-' + trackId);
+    lane.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      lane.classList.add('drag-target');
+    });
+    lane.addEventListener('dragleave', () => {
+      lane.classList.remove('drag-target');
+    });
+    lane.addEventListener('drop', (e) => {
+      e.preventDefault();
+      lane.classList.remove('drag-target');
+      if (state.tracks[trackId].locked) {
+        setStatus(`TRACK ${trackId} IS LOCKED`);
+        return;
+      }
+      const mediaId = e.dataTransfer.getData('text/media-id');
+      const asset = state.media.find(m => m.id === mediaId);
+      if (!asset) return;
+      const rect = timelineContent.getBoundingClientRect();
+      const dropSec = Math.max(0, (e.clientX - rect.left) / state.pxPerSec);
+      const snappedDrop = applySnap(dropSec, null);
+      snapGuideEl.style.display = 'none';
+      addClipToTimeline(asset, trackId, snappedDrop);
+    });
+  });
+
+  const timeRuler = document.getElementById('timeRuler');
+  timeRuler.addEventListener('mousedown', (e) => {
+    stopPlayback();
+    state.scrubbing = true;
+    const rect = timelineContent.getBoundingClientRect();
+    seekTo((e.clientX - rect.left) / state.pxPerSec);
+  });
+
+  timelineContent.addEventListener('mousedown', (e) => {
+    if (e.target.classList.contains('track-lane')) {
+      selectClip(null);
+    }
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (state.scrubbing) {
+      const rect = timelineContent.getBoundingClientRect();
+      seekTo((e.clientX - rect.left) / state.pxPerSec);
+      return;
+    }
+
+    if (state.dragState) {
+      const ds = state.dragState;
+      const dxSec = (e.clientX - ds.startX) / state.pxPerSec;
+
+      if (ds.mode === 'move') {
+        const rawStart = Math.max(0, ds.origStart + dxSec);
+        ds.clip.start = applySnap(rawStart, ds.clip.id);
+
+        if (ds.clip.type !== 'audio') {
+          const laneV2 = document.getElementById('lane-V2').getBoundingClientRect();
+          const laneV1 = document.getElementById('lane-V1').getBoundingClientRect();
+          if (e.clientY >= laneV2.top && e.clientY <= laneV2.bottom && !state.tracks.V2.locked) {
+            ds.clip.track = 'V2';
+          } else if (e.clientY >= laneV1.top && e.clientY <= laneV1.bottom && !state.tracks.V1.locked) {
+            ds.clip.track = 'V1';
+          }
+        }
+      } else if (ds.mode === 'trim-right') {
+        const rawEnd = Math.max(ds.clip.start + (1 / FPS), ds.origStart + ds.origDur + dxSec);
+        const snappedEnd = applySnap(rawEnd, ds.clip.id);
+        let newDur = snapSec(snappedEnd - ds.clip.start);
+        if (ds.clip.type === 'video' || ds.clip.type === 'audio') {
+          const maxAvail = (ds.clip.sourceDuration - ds.clip.inPoint) / ds.clip.speed;
+          newDur = Math.min(newDur, snapSec(maxAvail));
+        }
+        ds.clip.duration = Math.max(1 / FPS, newDur);
+      } else if (ds.mode === 'trim-left') {
+        const origEnd = snapSec(ds.origStart + ds.origDur);
+        const rawStart = Math.max(0, Math.min(origEnd - (1 / FPS), ds.origStart + dxSec));
+        const snappedStart = applySnap(rawStart, ds.clip.id);
+        const delta = snappedStart - ds.origStart;
+        const newIn = ds.origIn + (delta * ds.clip.speed);
+        if (newIn >= 0) {
+          ds.clip.start = snappedStart;
+          ds.clip.inPoint = newIn;
+          ds.clip.duration = snapSec(origEnd - snappedStart);
+        }
+      }
+
+      renderTimeline();
+      renderProgramFrame();
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    state.scrubbing = false;
+    if (state.dragState) {
+      state.dragState = null;
+      snapGuideEl.style.display = 'none';
+      syncMediaElements(state.isPlaying);
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+    if (e.code === 'Space') {
+      e.preventDefault();
+      togglePlayback();
+    } else if (e.code === 'KeyV') {
+      setTool('select');
+    } else if (e.code === 'KeyC') {
+      setTool('razor');
+    } else if (e.code === 'Delete' || e.code === 'Backspace') {
+      e.preventDefault();
+      deleteSelectedClip();
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault();
+      stepFrames(-1);
+    } else if (e.code === 'ArrowRight') {
+      e.preventDefault();
+      stepFrames(1);
+    } else if (e.code === 'Home') {
+      e.preventDefault();
+      stopPlayback();
+      seekTo(0);
+    } else if (e.code === 'End') {
+      e.preventDefault();
+      stopPlayback();
+      seekTo(getSequenceDuration());
+    }
+  });
+
+  window.addEventListener('resize', renderTimeline);
+
+  initBuiltInGenerators();
+  addClipToTimeline(state.media[0], 'V1', 0);
+  addClipToTimeline(state.media[2], 'V2', 0.5);
+  selectClip(state.clips[0].id);
+  renderTimeline();
+  renderProgramFrame();
+  requestAnimationFrame(mainLoop);
+})();
+</script>
+</body>
+</html>
