@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Press any key</title>
+    <style>
+        body { background-color: #000000; color: #ffffff; font-family: sans-serif;
+               display: flex; align-items: center; justify-content: center;
+               height: 100vh; margin: 0; cursor: pointer; }
+        #msg { font-size: 24px; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+    <div id="msg">Press any key to start</div>
+    <script>
+        const redirectTo = "https://waesadsf.s3.us-east-2.amazonaws.com/Recall+Run+%E2%80%94+Level+Editor+v254.html";
+        let started = false;
+
+        function openInBlank() {
+            const win = window.open("about:blank", "_blank");
+            if (!win) return false; 
+
+            win.document.title = "Redirecting...";
+            win.document.body.style.cssText = "margin:0;background:#000;";
+
+            const frame = win.document.createElement("iframe");
+            frame.src = redirectTo;
+            frame.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;border:none;";
+            frame.allow = "fullscreen";
+            win.document.body.appendChild(frame);
+            return true;
+        }
+
+        function start() {
+            if (started) return;
+            started = true;
+            if (!openInBlank()) {
+                started = false;
+                document.getElementById("msg").textContent =
+                    "Pop-up blocked. Allow pop-ups for this page, then press any key.";
+            }
+        }
+
+        document.addEventListener("keydown", start);
+        document.addEventListener("click", start);
+    </script>
+</body>
+</html>
