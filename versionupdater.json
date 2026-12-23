@@ -106,9 +106,16 @@
     {
       "id": "new_app_2",
       "name": "Recall Run - editor",
-      "version": "273",
+      "version": "295",
       "color": "#7A9B8F",
       "url": "https://cdn.jsdelivr.net/gh/linner419/stuff-code1@main/recallruneditor.html"
+    },
+    {
+      "id": "new_app_3",
+      "name": "Recall Run",
+      "version": "295",
+      "color": "#7A9B8F",
+      "url": "https://cdn.jsdelivr.net/gh/linner419/stuff-code1@main/recallrune.html"
     }
   ]
 }
